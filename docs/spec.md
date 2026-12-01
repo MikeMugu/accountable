@@ -141,11 +141,12 @@ browser  --HTTP-->  Vite dev server :5173  --/api proxy-->  FastAPI :8000  -->  
 
 - **Frontend** (`frontend/`, npm workspace): a single-page React app. It talks only to `/api/*`, and Vite proxies those calls to the backend in development.
 - **Backend** (`backend/`): FastAPI app, `uv run uvicorn backend.app.main:app`. It uses SQLAlchemy Core tables and queries, with no ORM sessions and no raw SQL. Pydantic models validate the requests.
-- **Database**: one SQLite file. Its path comes from the `ACCOUNTABLE_DB` environment variable and defaults to `data/accountable.db`, which is git-ignored. The tests set `ACCOUNTABLE_DB` to a temporary file. Foreign keys are turned on with `PRAGMA foreign_keys=ON` for each connection.
+- **Database**: one SQLite file. Its path comes from the `ACCOUNTABLE_DB` environment variable and defaults to `data/accountable.db`, which is git-ignored. The tests set `ACCOUNTABLE_DB` to a temporary file. `config.py` turns the path into a SQLAlchemy database URL, and the rest of the code only sees that URL, so moving to Postgres (Supabase) later is a change to the config. Foreign keys are turned on with `PRAGMA foreign_keys=ON` for each connection, in `db.py`, the only file that knows the database is SQLite.
 - **Root scripts** (`package.json`):
   - `dev`: runs `uv run uvicorn ... --reload` and `npm -w frontend run dev` through `concurrently`.
   - `seed`: runs `uv run python -m backend.app.seed --reset`.
   - `test`: runs Vitest, then pytest, then Playwright, and stops at the first failure.
+  - `gen:api`: writes the backend's OpenAPI schema to `frontend/src/api/openapi.json` (`uv run python -m backend.app.export_openapi`), then generates the TypeScript types in `frontend/src/api/schema.d.ts` with `openapi-typescript`. Both files are committed. Run it after any change to the API.
 
 #### Libraries
 
@@ -160,6 +161,7 @@ browser  --HTTP-->  Vite dev server :5173  --/api proxy-->  FastAPI :8000  -->  
 | Dialogs, menus, select, checkbox | Radix UI primitives |
 | Icons | lucide-react |
 | Dates | date-fns |
+| API types, generated from the backend's OpenAPI schema | openapi-typescript |
 | Fonts (the brand's Google Fonts, bundled so they work offline) | `@fontsource` packages |
 | Backend | FastAPI, SQLAlchemy Core, Pydantic, uvicorn |
 
@@ -215,19 +217,33 @@ events                                      -- system timeline entries
 ```
 backend/
   app/
-    main.py          FastAPI app, routers, CORS for localhost, startup seeding
-    db.py            engine, metadata, connection dependency, pragma
-    tables.py        SQLAlchemy Core Table definitions
-    schemas.py       Pydantic request and response models
-    stages.py        stage order, defaults, is_open(), is_late()
-    services/        deals.py (move, stage change, win), dashboard.py, timeline.py
-    routers/         organizations.py, contacts.py, deals.py, activities.py,
-                     pipeline.py, dashboard.py
-    seed.py          deterministic sample data, `--reset`
-  tests/             pytest, one temp database per test
+    main.py            FastAPI app, routers, CORS for localhost, startup seeding
+    config.py          the only place that reads environment variables:
+                       database_url (from ACCOUNTABLE_DB), test_mode (ACCOUNTABLE_TEST)
+    db.py              engine from config.database_url, metadata, SQLite pragma
+    deps.py            FastAPI dependencies: get_conn (one connection and
+                       transaction per request), get_today (the server's local date)
+    tables.py          SQLAlchemy Core Table definitions
+    schemas.py         Pydantic request and response models
+    stages.py          stage order, defaults, is_open(), is_late()
+    services/          organizations.py, contacts.py, activities.py,
+                       deals.py (stage change, win, revert, move), pipeline.py,
+                       timeline.py, dashboard.py
+    routers/           organizations.py, contacts.py, deals.py, activities.py,
+                       pipeline.py, dashboard.py, testing_reset.py
+    seed.py            deterministic sample data, `--reset`
+    export_openapi.py  writes app.openapi() to a file, for `npm run gen:api`
+  tests/               pytest, one temp database per test
 ```
 
-All business rules live in `services/`, so they behave the same whether a change comes from the form or from the board. That covers changing stage, resetting probability, logging events, promoting the contact to customer, setting the close date and keeping `furthest_stage` up to date.
+Each layer has one job:
+
+- **Routers** deal with HTTP only. They validate the request with a schema, call one service function and return its result. They never import `tables.py` or build a query.
+- **Services** hold every database query and every business rule. Each function takes a connection, and `today` where the date matters, and returns plain data. All business rules live here, so they behave the same whether a change comes from the form or from the board. That covers changing stage, resetting probability, logging events, promoting the contact to customer and reverting it, setting the close date and keeping `furthest_stage` up to date.
+- **`deps.py`** is where a request gets its connection and its date. Tests override `get_today` to pin the date.
+- **`testing_reset.py`** holds `POST /api/test/reset` and is only mounted in test mode. Its name doesn't start with `test_`, so pytest never collects it as a test file.
+
+`tables.py` and `schemas.py` stay single files for the MVP. When the first module beyond the CRM arrives (for example invoicing), they are split by area, and the services and routers follow the same split.
 
 ### 2.4 API
 
@@ -269,29 +285,49 @@ All paths start with `/api`. The API sends and receives JSON. Invalid input gets
 }
 ```
 
-`months` always has 12 entries, oldest first, and months with nothing in them are zero. "Today" is the server's local date. The service functions take a `today` argument so the tests can fix the date.
+`months` always has 12 entries, oldest first, and months with nothing in them are zero. "Today" is the server's local date, from the `get_today` dependency. The service functions take a `today` argument so the tests can fix the date.
 
 ### 2.5 Frontend layout
 
 ```
 frontend/src/
-  main.tsx, App.tsx          router, QueryClientProvider, layout shell
-  api/                       typed fetch client and one hook file per resource
-  theme/tokens.css           brand tokens as CSS custom properties
-  components/                AppShell, PageHeader, DataTable, RecordForm fields,
-                             ConfirmDelete, Timeline, ActivityForm, StagePill,
-                             StatusPill, Money, LateBadge, EmptyState, Toast
-  pages/                     Dashboard, Organizations, OrganizationDetail,
-                             Contacts, ContactDetail, Deals, DealDetail, Pipeline
-  lib/                       format.ts (money, dates), stages.ts, validation.ts (Zod)
+  main.tsx, App.tsx       router, QueryClientProvider, routes
+  AppShell.tsx            floating top bar and page frame (knows the nav items)
+  api/                    client.ts (fetch wrapper, 422s to field errors),
+                          openapi.json and schema.d.ts (generated, never edited)
+  ui/                     generic building blocks with no CRM knowledge:
+                          PageHeader, DataTable, Dialog, ConfirmDelete, form/
+                          (RecordForm and fields), Money, EmptyState, Toast
+  features/
+    organizations/        OrganizationsPage, OrganizationDetail, OrganizationForm,
+                          columns.ts, api.ts
+    contacts/             ContactsPage, ContactDetail, ContactForm, StatusPill,
+                          columns.ts, api.ts
+    deals/                DealsPage, DealDetail, DealForm, StagePill, LateBadge,
+                          columns.ts, api.ts
+    activities/           Timeline, ActivityForm, api.ts
+    pipeline/             PipelinePage, PipelineColumn, DealCard, StageBar,
+                          api.ts (with the optimistic move)
+    dashboard/            DashboardPage, TodayPanel, KpiTiles, charts/
+                          (RevenueLine, WonLostBars, SalesFunnel, PipelineDonut), api.ts
+  lib/                    format.ts (money, dates), stages.ts, validation.ts (Zod)
+  theme/                  tokens.css (brand tokens), global.css
+  test/setup.ts           Vitest setup
 ```
 
 Routes: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`.
 
+The code is grouped by feature, so a new area of the product (for example invoices) is a new folder under `features/` and touches little else.
+
+- **`ui/`** never imports from `features/`. If a component needs to know about deals or contacts, it belongs in a feature.
+- **A feature** holds its pages, forms, table columns and its TanStack Query hooks (`api.ts`). It may use components from another feature, such as the deal page using `activities/Timeline`.
+- **`lib/`** holds plain functions with no React, so they are easy to unit test.
+- **`api/`** is the only place that calls `fetch`. Request and response types come from `schema.d.ts`, which `npm run gen:api` generates from the backend, so the two can't drift apart unnoticed.
+
 - After each change, TanStack Query refetches the data it affects. For example, moving a deal refetches the pipeline, deals, dashboard, the deal itself and its contact.
 - The pipeline move is optimistic: the cache is updated when the card is dropped and rolled back if the server returns an error.
 - Forms open in a dialog over the current page, so creating or editing never loses your place. The URL doesn't change for a dialog.
-- The table, form and delete components are shared across the three record types, and each table defines only its columns and form fields.
+- The table, form and delete components in `ui/` are shared across the three record types, and each feature defines only its columns (`columns.ts`) and form fields.
 
 ### 2.6 Visual design
 
@@ -447,11 +483,12 @@ The test design is in section 3.
 | `npm test` | Runs Vitest, then pytest, then Playwright. Stops at the first failure and exits non-zero. Needs nothing else running. |
 | `npm -w frontend run test` | Vitest only (`-- path/to/file.test.ts` for one file) |
 | `uv run pytest backend/tests` | pytest only (`backend/tests/test_deals.py::test_name` for one test) |
+| `npm run gen:api` | Regenerates the frontend's API types after a backend change. `test_openapi.py` fails until this is run |
 | `npx playwright test` | Playwright only (`e2e/pipeline.spec.ts` for one file, `--headed` to watch) |
 
 ### 3.3 Backend tests (pytest, `backend/tests/`)
 
-A `conftest.py` fixture creates a temporary database and the tables, and yields a FastAPI `TestClient` and a connection. Data is built with small factory helpers, not the full seed, except in `test_seed.py`.
+A `conftest.py` fixture creates a temporary database and the tables, overrides `get_today` with a fixed date, and yields a FastAPI `TestClient` and a connection. Data is built with small factory helpers, not the full seed, except in `test_seed.py`.
 
 | File | Covers |
 |---|---|
@@ -463,6 +500,7 @@ A `conftest.py` fixture creates a temporary database and the tables, and yields 
 | `test_timeline.py` | Activities and events merged newest first; an activity linked to both records showing in both timelines (R-ACT-2, R-ACT-3) |
 | `test_dashboard.py` | Every figure against a small hand-built dataset with a fixed `today`: headline figures, 12 months with zero months filled in, the funnel by `furthest_stage`, the pipeline segments, overdue and next-7-day follow-ups with done ones left out, recent activity limited to 10 (R-DASH-1 to R-DASH-9) |
 | `test_seed.py` | Record counts within range; every status and stage present; won and lost deals spread over the past months, some older than 90 days; late deals; overdue, due-this-week and done follow-ups; events consistent with stages; winners' contacts are customers; reseeding twice gives the same data (R-SEED-1 to R-SEED-6) |
+| `test_openapi.py` | The committed `frontend/src/api/openapi.json` matches the backend's current schema, so `npm test` fails if someone changed the API without running `npm run gen:api` |
 | `test_persistence.py` | Data written through one engine can be read through a new engine on the same file, which stands in for a restart (R-RUN-5); `seed --reset` wipes changes and restores the sample data (R-RUN-4); a missing file is created and seeded on startup (R-RUN-3) |
 
 ### 3.4 Frontend tests (Vitest, `frontend/src/**/*.test.ts(x)`)
@@ -472,10 +510,10 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 - `lib/format.test.ts`: full and short money (`$48,000`, `$48k`, `$1.2M`), dates and relative times.
 - `lib/stages.test.ts`: stage order, default probabilities, open and closed, late, and overdue versus upcoming, all at day boundaries.
 - `lib/validation.test.ts`: each Zod schema accepts valid input and gives the expected message for each invalid field.
-- `pages/Pipeline.test.tsx`: the optimistic move updates the column and board totals at once, and rolls back with a message when the API returns an error (R-PIPE-6).
-- `components/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
-- `components/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
-- `components/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
+- `features/pipeline/PipelinePage.test.tsx`: the optimistic move updates the column and board totals at once, and rolls back with a message when the API returns an error (R-PIPE-6).
+- `ui/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
+- `ui/form/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
+- `features/deals/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
 
 ### 3.5 End-to-end tests (Playwright, `e2e/`)
 

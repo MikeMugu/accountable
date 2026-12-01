@@ -10,7 +10,7 @@ Nothing exists yet apart from docs and course material, so almost every file is 
 
 | File | Change |
 |---|---|
-| `package.json` | New. npm workspace with `frontend`. Scripts `dev` (`concurrently` runs uvicorn and Vite), `seed`, `test` (Vitest, then pytest, then Playwright, stopping at the first failure). Dev dependencies `concurrently`, `@playwright/test` |
+| `package.json` | New. npm workspace with `frontend`. Scripts `dev` (`concurrently` runs uvicorn and Vite), `seed`, `test` (Vitest, then pytest, then Playwright, stopping at the first failure), `gen:api` (OpenAPI schema to TypeScript types). Dev dependencies `concurrently`, `@playwright/test`, `openapi-typescript` |
 | `pyproject.toml`, `uv.lock` | New. Python 3.12. Dependencies `fastapi`, `uvicorn`, `sqlalchemy`, `pydantic`. Dev dependencies `pytest`, `httpx` |
 | `playwright.config.ts` | New. Chrome channel, 1440x900, `workers: 1`, two `webServer` entries on ports 8001 and 5174 with a temp `ACCOUNTABLE_DB` and `ACCOUNTABLE_TEST=1` |
 | `.gitignore` | Add `data/`, `node_modules/`, `.venv/`, `test-results/`, `playwright-report/`, `frontend/dist/` |
@@ -21,16 +21,20 @@ Nothing exists yet apart from docs and course material, so almost every file is 
 | File | Contents |
 |---|---|
 | `backend/__init__.py`, `backend/app/__init__.py` | Package markers |
-| `backend/app/db.py` | Engine from `ACCOUNTABLE_DB` (default `data/accountable.db`), `PRAGMA foreign_keys=ON` on connect, metadata, connection dependency, refusal to run test mode against the dev file |
+| `backend/app/config.py` | The only reader of environment variables. `database_url` from `ACCOUNTABLE_DB` (default `data/accountable.db`), `test_mode` from `ACCOUNTABLE_TEST`, and the refusal to run test mode against the dev file |
+| `backend/app/db.py` | Engine from `config.database_url`, `PRAGMA foreign_keys=ON` on connect, metadata. The only file that knows the database is SQLite |
+| `backend/app/deps.py` | `get_conn` (one connection and transaction per request) and `get_today` (the server's local date, overridden in tests) |
 | `backend/app/tables.py` | Core `Table`s for organizations, contacts, deals, activities, events, with checks and indexes (spec 2.2) |
 | `backend/app/stages.py` | Stage order, default probabilities, `is_open()`, `is_late(deal, today)` |
 | `backend/app/schemas.py` | Pydantic create, update and response models. Email and website rules. The `{"detail": [{field, message}]}` 422 shape |
+| `backend/app/services/organizations.py`, `contacts.py`, `activities.py` | Every query for these records: list with counts, detail with linked records, create, update, delete and `delete-preview` |
 | `backend/app/services/deals.py` | Create and update with stage-change rules (R-STG-1 to R-STG-7), `furthest_stage`, `move(deal, stage, position)` with renumbering |
 | `backend/app/services/timeline.py` | Activities and events merged newest first, with the text for each event |
 | `backend/app/services/dashboard.py` | KPIs, 12 months, funnel, pipeline segments, follow-ups, recent activity, all taking `today` |
 | `backend/app/services/pipeline.py` | Columns, the 90-day window for Won and Lost, column and board totals |
-| `backend/app/routers/organizations.py`, `contacts.py`, `deals.py`, `activities.py`, `pipeline.py`, `dashboard.py` | Endpoints from spec 2.4, including each `delete-preview` and `timeline` |
-| `backend/app/routers/test_support.py` | `POST /api/test/reset`, mounted only when `ACCOUNTABLE_TEST=1` |
+| `backend/app/routers/organizations.py`, `contacts.py`, `deals.py`, `activities.py`, `pipeline.py`, `dashboard.py` | Endpoints from spec 2.4, including each `delete-preview` and `timeline`. HTTP only: validate, call one service, return. No queries and no `tables.py` import |
+| `backend/app/routers/testing_reset.py` | `POST /api/test/reset`, mounted only in test mode. Not named `test_*`, so pytest never collects it |
+| `backend/app/export_openapi.py` | Writes `app.openapi()` to a file, for `npm run gen:api` |
 | `backend/app/seed.py` | Deterministic sample data relative to today, `--reset` entry point |
 | `backend/app/main.py` | App, routers, CORS for localhost, create-and-seed on startup when the file is new |
 | `backend/tests/conftest.py`, `factories.py` | Temp database per test, `TestClient`, small builders for each record |
@@ -41,14 +45,18 @@ Nothing exists yet apart from docs and course material, so almost every file is 
 | File | Contents |
 |---|---|
 | `frontend/package.json`, `vite.config.ts`, `tsconfig*.json`, `index.html` | Vite React TS app. `/api` proxy whose target comes from an env var (8000 for dev, 8001 for e2e). Vitest config with `jsdom` |
-| `frontend/src/main.tsx`, `App.tsx` | Router, `QueryClientProvider`, `AppShell`, the eight routes |
+| `frontend/src/main.tsx`, `App.tsx`, `AppShell.tsx` | Router, `QueryClientProvider`, the eight routes, and the floating top bar |
 | `frontend/src/theme/tokens.css`, `global.css` | Brand tokens from spec 2.6 and base styles. `@fontsource` imports. The only place hex values appear |
-| `frontend/src/api/client.ts` | Typed fetch wrapper that turns 422s into field errors |
-| `frontend/src/api/organizations.ts`, `contacts.ts`, `deals.ts`, `activities.ts`, `pipeline.ts`, `dashboard.ts` | Query and mutation hooks with the cache invalidation in spec 2.5. The optimistic move lives in `pipeline.ts` |
-| `frontend/src/lib/format.ts`, `stages.ts`, `validation.ts` | Money and date formatting, stage rules, Zod schemas |
-| `frontend/src/components/` | `AppShell` (floating top bar), `PageHeader`, `DataTable`, `RecordForm` and field components, `DealForm`, `ActivityForm`, `ConfirmDelete`, `Timeline`, `StagePill`, `StatusPill`, `Money`, `LateBadge`, `EmptyState`, `Toast`, `Dialog` |
-| `frontend/src/components/charts/` | `RevenueLine`, `WonLostBars` (Recharts), `SalesFunnel` (SVG trapezoids), `PipelineDonut`, `StageBar` (pipeline summary) |
-| `frontend/src/pages/` | `Dashboard`, `Organizations`, `OrganizationDetail`, `Contacts`, `ContactDetail`, `Deals`, `DealDetail`, `Pipeline` (with `PipelineColumn` and `DealCard`) |
+| `frontend/src/api/client.ts` | The only `fetch` call. Typed with `schema.d.ts`, and turns 422s into field errors |
+| `frontend/src/api/openapi.json`, `schema.d.ts` | Generated by `npm run gen:api` and committed. Never edited by hand |
+| `frontend/src/lib/format.ts`, `stages.ts`, `validation.ts` | Money and date formatting, stage rules, Zod schemas. Plain functions, no React |
+| `frontend/src/ui/` | Generic pieces with no CRM knowledge: `PageHeader`, `DataTable`, `Dialog`, `ConfirmDelete`, `form/` (`RecordForm` and fields), `Money`, `EmptyState`, `Toast`. Never imports from `features/` |
+| `frontend/src/features/organizations/` | `OrganizationsPage`, `OrganizationDetail`, `OrganizationForm`, `columns.ts`, `api.ts` (hooks) |
+| `frontend/src/features/contacts/` | `ContactsPage`, `ContactDetail`, `ContactForm`, `StatusPill`, `columns.ts`, `api.ts` |
+| `frontend/src/features/deals/` | `DealsPage`, `DealDetail`, `DealForm`, `StagePill`, `LateBadge`, `columns.ts`, `api.ts` |
+| `frontend/src/features/activities/` | `Timeline`, `ActivityForm`, `api.ts` |
+| `frontend/src/features/pipeline/` | `PipelinePage`, `PipelineColumn`, `DealCard`, `StageBar`, `api.ts` with the optimistic move |
+| `frontend/src/features/dashboard/` | `DashboardPage`, `TodayPanel`, `KpiTiles`, `charts/` (`RevenueLine`, `WonLostBars`, `SalesFunnel`, `PipelineDonut`), `api.ts` |
 | `frontend/src/test/setup.ts` | Testing Library matchers, `ResizeObserver` stub for Recharts, fetch mock helper |
 | `frontend/src/**/*.test.ts(x)` | Listed under Proof |
 
@@ -75,10 +83,10 @@ Under each step, **Builds** lists the requirements the step works on, and **Deli
 1. **Scaffold.** Root `package.json` with the workspace, `pyproject.toml` through `uv init` and `uv add`, a Vite React TS app in `frontend/`, `.gitignore`. A `/api/health` endpoint and a placeholder page. Check that `npm run dev` starts both on Windows and the proxy works. Wire `npm test` with one trivial test in each runner so the chain is proven early.
    - Builds: R-RUN-1.
    - Delivers: none.
-2. **Database and tables.** `db.py`, `tables.py`, `stages.py`. The `conftest.py` fixture with a temp database. Tests for the pragma (a cascade actually happens) and the check constraints.
+2. **Database and tables.** `config.py`, `db.py`, `deps.py`, `tables.py`, `stages.py`. The `conftest.py` fixture with a temp database. Tests for the pragma (a cascade actually happens) and the check constraints.
    - Builds: R-RUN-6 (the backend refuses the dev database in test mode), and the foreign keys behind R-DEL-2 to R-DEL-4.
    - Delivers: none.
-3. **CRUD and validation.** Schemas and the routers for organizations, contacts, deals and activities, with list fields, detail payloads, `delete-preview`, and the 422 shape. `test_validation.py`, `test_crud.py`, `test_delete.py`.
+3. **CRUD and validation.** Schemas, then services and routers for organizations, contacts, deals and activities, with list fields, detail payloads, `delete-preview`, and the 422 shape. `test_validation.py`, `test_crud.py`, `test_delete.py`.
    - Builds: R-REC-1 to R-REC-5, R-RUN-5, R-TBL-3 (create, update and delete endpoints), R-TBL-5 (status query), R-TBL-6 (list fields), R-DEL-1 to R-DEL-5, R-PAGE-1 to R-PAGE-3 (detail data), R-ACT-1 and R-ACT-4 (activity endpoints).
    - Delivers: none.
 4. **Business rules.** `services/deals.py` and `services/timeline.py`: probability reset, events, auto-customer and its revert, close date on Won and Lost, `furthest_stage`. `test_stages.py`, `test_timeline.py`.
@@ -90,10 +98,10 @@ Under each step, **Builds** lists the requirements the step works on, and **Deli
 6. **Dashboard.** `services/dashboard.py` and its route, against a hand-built dataset with a fixed `today`. `test_dashboard.py`.
    - Builds: R-DASH-1 to R-DASH-9, R-ACT-5 (overdue and upcoming).
    - Delivers: none.
-7. **Seed and startup.** `seed.py`, startup seeding, `npm run seed`, `/api/test/reset`. `test_seed.py`, `test_persistence.py`. At this point the API is complete and can be explored at `/docs`.
+7. **Seed and startup.** `seed.py`, startup seeding, `npm run seed`, `/api/test/reset`, `export_openapi.py`. `test_seed.py`, `test_persistence.py`. At this point the API is complete and can be explored at `/docs`.
    - Builds: R-SEED-1 to R-SEED-6, R-RUN-3, R-RUN-4.
    - Delivers: R-SEED-1 to R-SEED-6, R-RUN-3, R-RUN-4. These have no screen of their own.
-8. **Frontend foundation.** Tokens, fonts, `AppShell` with the top bar, routing, API client, `lib/` helpers and their Vitest tests. Playwright config, `e2e/fixtures.ts` and `smoke.spec.ts` against placeholder pages.
+8. **Frontend foundation.** Tokens, fonts, `AppShell` with the top bar, routing, the `ui/` and `features/` folders, `npm run gen:api` and the typed API client, `lib/` helpers and their Vitest tests. `test_openapi.py`. Playwright config, `e2e/fixtures.ts` and `smoke.spec.ts` against placeholder pages.
    - Builds: R-RUN-1, R-RUN-2, R-RUN-6 (Playwright's own database and ports).
    - Delivers: R-RUN-1, R-RUN-2, R-RUN-6.
 9. **Tables and forms.** `DataTable`, `RecordForm`, `ConfirmDelete`, `Dialog`, then the three table pages and `DealForm`. Vitest for `DataTable`, `RecordForm`, `DealForm`. `organizations`, `contacts`, `deals`, `validation` specs.
@@ -102,7 +110,7 @@ Under each step, **Builds** lists the requirements the step works on, and **Deli
 10. **Record pages and timelines.** The three detail pages, `Timeline`, `ActivityForm`, mark done. `activities.spec.ts`, `persistence.spec.ts`.
    - Builds: R-PAGE-1 to R-PAGE-4, R-ACT-1 to R-ACT-5, R-DEL-5, R-STG-3, R-STG-4 and R-STG-7 (entries in the timelines), R-RUN-5.
    - Delivers: R-PAGE-1 to R-PAGE-4, R-ACT-1 to R-ACT-4, R-DEL-5, R-STG-4, R-STG-7, R-RUN-5.
-11. **Pipeline board.** Columns, cards, dnd-kit with pointer and keyboard sensors, optimistic move and rollback, add in column, summary panel. `Pipeline.test.tsx`, `pipeline.spec.ts`.
+11. **Pipeline board.** Columns, cards, dnd-kit with pointer and keyboard sensors, optimistic move and rollback, add in column, summary panel. `PipelinePage.test.tsx`, `pipeline.spec.ts`.
    - Builds: R-PIPE-1 to R-PIPE-9, R-REC-5 (a new deal starts at its column's stage), R-STG-1 (reset on drag), R-STG-6 (late marker on cards).
    - Delivers: R-PIPE-1 to R-PIPE-9, R-REC-5, R-STG-1, R-STG-6.
 12. **Dashboard screen.** Today column, headline tiles, line and bar charts, funnel, donut, recent activity, built to match `final-dashboard.png`. `dashboard.spec.ts`.
@@ -183,7 +191,7 @@ Under each step, **Builds** lists the requirements the step works on, and **Deli
 | Risk | Why it matters | How we handle it |
 |---|---|---|
 | Dragging in Playwright | dnd-kit ignores the synthetic events from `dragTo`, so drag tests can be flaky or pass without moving anything | A `dragCard()` helper with mouse down, several small moves and up, then assert on the stage via the API, not just the DOM. One test uses the keyboard sensor as a second route |
-| "Today" and time zones | Late deals, overdue follow-ups, "this month" and the 90-day window all hinge on the date. Server local time, UTC timestamps and the browser's date can disagree around midnight or month ends | One source of today: the server's local date, passed as `today` into every service. The frontend shows server-computed flags (`is_late`, overdue) rather than recomputing them. pytest pins `today`, including the last and first day of a month |
+| "Today" and time zones | Late deals, overdue follow-ups, "this month" and the 90-day window all hinge on the date. Server local time, UTC timestamps and the browser's date can disagree around midnight or month ends | One source of today: the server's local date from the `get_today` dependency, passed as `today` into every service. The frontend shows server-computed flags (`is_late`, overdue) rather than recomputing them. pytest pins `today`, including the last and first day of a month |
 | Tests touching dev data | The spec forbids it (R-RUN-6), and a wrong env var would silently wipe real work | `ACCOUNTABLE_DB` is required in test mode, and the backend refuses to start with `ACCOUNTABLE_TEST=1` if the path is the dev file. Playwright uses separate ports, so it can run beside `npm run dev` |
 | SQLite foreign keys off by default | The delete rules (R-DEL-2 to R-DEL-4) depend on `ON DELETE` actions, which SQLite ignores without the pragma | Set the pragma in a connect event listener. A test proves a cascade happens |
 | Position renumbering | Concurrent or partial updates could leave gaps or duplicate positions, and cards would jump after a refresh | Renumber the source and target columns in one transaction. Tests assert positions are exactly `0..n-1` after every kind of move |
@@ -196,6 +204,8 @@ Under each step, **Builds** lists the requirements the step works on, and **Deli
 | Spec and mockup differences | R-DASH-5 describes a bar segment per stage that links to the pipeline, while the target dashboard shows a donut. R-DASH-1 lists five figures and the design shows four tiles | Follow the spec's rule that the mockups win on looks and the spec on behavior: the donut is the pipeline visual and links to `/pipeline`, and the overdue count shows on the Overdue badge and in the deals-won tile. Note the reading in `STATUS.md` |
 | Windows and cross-platform scripts | Shell syntax in npm scripts (env vars, `&&`, paths) breaks on Windows or Mac | Keep scripts free of shell syntax. Set env vars in `playwright.config.ts` and Python code, not in script strings. Run `npm run dev` and `npm test` on Windows during step 1, not at the end |
 | Offline use (R-RUN-2) | A CDN font or icon would break the app with no internet | Fonts from `@fontsource`, icons from `lucide-react`, nothing fetched from outside. The smoke test fails on any request that leaves localhost |
+| Frontend and backend types drift apart | A renamed field in a Pydantic model would only show up as a runtime bug in the browser | Generate the TypeScript types from the OpenAPI schema (`npm run gen:api`). `test_openapi.py` fails when the committed schema is out of date |
+| Layers blur as the code grows | Queries creeping into routers, or CRM knowledge into `ui/`, make the code hard to change and to extend into the ERP | Rules in spec 2.3 and 2.5: routers never import `tables.py`, `ui/` never imports `features/`. Check both with a quick search before each commit |
 | Looks drift from the mockups | Building screen by screen, it's easy to end up close but not right | Reuse the mockups' measurements and CSS directly where possible, and do the side-by-side comparison in step 13 rather than relying on memory |
 
 ## 4. Proof
@@ -215,6 +225,7 @@ The MVP is done when `npm test` passes from a clean clone and the manual check i
 | `test_pipeline.py` | Six columns in order; Won and Lost limited to the last 90 days (R-PIPE-1); moves within and between columns, past the end, and into a column with hidden older deals, with positions exactly `0..n-1` (R-PIPE-4); a move runs the stage rules (R-PIPE-3); column totals over shown deals and board totals over open deals only (R-PIPE-5) |
 | `test_dashboard.py` | With a fixed `today` and a hand-built dataset: each headline figure (R-DASH-1); 12 months, oldest first, empty months zero, counted by close date (R-DASH-2, R-DASH-3, R-DASH-8); funnel by `furthest_stage` with Won counted at Negotiation (R-DASH-4); open pipeline segments (R-DASH-5); overdue oldest first then the next 7 days, done ones left out (R-DASH-6); recent activity limited to 10, newest first, events included (R-DASH-7); a change shows on the next call (R-DASH-9) |
 | `test_seed.py` | Counts within range (R-SEED-1); every status and stage, late deals (R-SEED-2); events match stages, winners' contacts are customers, closed deals both inside and outside 90 days (R-SEED-3); overdue, this-week and done follow-ups (R-SEED-4); same data on two runs, and the cases hold for several pinned dates (R-SEED-5); some records with no organization (R-SEED-6) |
+| `test_openapi.py` | The committed `frontend/src/api/openapi.json` matches the backend's current schema |
 | `test_persistence.py` | Data written through one engine is read through a new one on the same file (R-RUN-5); `--reset` restores the sample data (R-RUN-4); a missing file is created and seeded on startup (R-RUN-3); test mode refuses the dev database path (R-RUN-6) |
 
 ### Frontend unit tests (Vitest, `frontend/src/`)
@@ -224,12 +235,12 @@ The MVP is done when `npm test` passes from a clean clone and the manual check i
 | `lib/format.test.ts` | `$48,000`, `$48k`, `$1.2M`, zero and rounding; dates and relative times ("6d late", "in 2 days") |
 | `lib/stages.test.ts` | Stage order, default probabilities, open and closed, stage colors in the brand's order |
 | `lib/validation.test.ts` | Each Zod schema accepts valid input and gives the expected message per invalid field (R-REC-1 to R-REC-3) |
-| `components/DataTable.test.tsx` | Search across shown text columns ignoring case; sort by heading, reverse, arrow shown; status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5) |
-| `components/RecordForm.test.tsx` | Errors show beside their fields, the first invalid field gets focus, server 422 errors map to fields (R-REC-1) |
-| `components/DealForm.test.tsx` | Contacts at the chosen organization listed first, any contact can still be picked, picking a contact fills an empty organization (R-REC-6); changing stage shows the new default probability (R-STG-1) |
-| `components/ConfirmDelete.test.tsx` | The dialog names the record and shows the counts from `delete-preview`; Cancel is the default (R-DEL-1) |
-| `components/charts/SalesFunnel.test.tsx` | Segment widths follow the values, the last segment tapers, and the carried-over percentages are right (R-DASH-4) |
-| `pages/Pipeline.test.tsx` | A drop updates column and board totals at once, and a failed move rolls back with a message (R-PIPE-5, R-PIPE-6) |
+| `ui/DataTable.test.tsx` | Search across shown text columns ignoring case; sort by heading, reverse, arrow shown; status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5) |
+| `ui/form/RecordForm.test.tsx` | Errors show beside their fields, the first invalid field gets focus, server 422 errors map to fields (R-REC-1) |
+| `features/deals/DealForm.test.tsx` | Contacts at the chosen organization listed first, any contact can still be picked, picking a contact fills an empty organization (R-REC-6); changing stage shows the new default probability (R-STG-1) |
+| `ui/ConfirmDelete.test.tsx` | The dialog names the record and shows the counts from `delete-preview`; Cancel is the default (R-DEL-1) |
+| `features/dashboard/charts/SalesFunnel.test.tsx` | Segment widths follow the values, the last segment tapers, and the carried-over percentages are right (R-DASH-4) |
+| `features/pipeline/PipelinePage.test.tsx` | A drop updates column and board totals at once, and a failed move rolls back with a message (R-PIPE-5, R-PIPE-6) |
 
 ### End-to-end tests (Playwright, `e2e/`)
 
