@@ -253,6 +253,7 @@ All paths start with `/api`. The API sends and receives JSON. Invalid input gets
 | `GET /pipeline` | Columns in stage order, each with its deals, `count`, `total_value` and `expected_revenue`, plus board totals for open deals. The Won and Lost columns only include deals closed in the last 90 days |
 | `POST /activities`, `PATCH`, `DELETE /activities/{id}` | `done` is set through PATCH |
 | `GET /dashboard` | Every dashboard figure and series in one response (below) |
+| `POST /test/reset` | Reseeds the database. Only exists when `ACCOUNTABLE_TEST=1`, for the end-to-end tests |
 
 `GET /dashboard` returns:
 
@@ -392,28 +393,110 @@ The card being dragged lifts with a stronger shadow, and the drop position is sh
 
 ### 2.8 Testing
 
-- **pytest** (`backend/tests/`) covers:
-  - the stage rules: probability reset, kept hand-set probability, events, the promotion to customer and its reversal when a deal leaves Won, and the close date;
-  - the 90-day window for the Won and Lost columns;
-  - each delete rule;
-  - validation errors;
-  - renumbering positions on a move;
-  - every dashboard figure, checked against a small fixed dataset with a fixed `today`;
-  - the seed's counts and coverage.
-- **Vitest** (`frontend/src/**/*.test.ts(x)`) covers money and date formatting, the late and overdue logic, the Zod schemas, and the optimistic pipeline update and its rollback.
-- **Playwright** (`e2e/`) starts the backend on a temporary database, freshly seeded, and the frontend, using the installed Chrome. It covers each success criterion in `intent.md`:
-  - create, search, sort, edit and delete for each table, with the delete rules;
-  - a refresh keeps the changes;
-  - the status filter;
-  - dragging a card between columns and within a column, then refreshing;
-  - the totals changing as a card moves;
-  - logging an activity linked to both a contact and a deal, and seeing it in both timelines;
-  - winning a deal, which makes its contact a customer;
-  - a follow-up showing on the dashboard and being marked done;
-  - forms refusing to save when a required field is missing;
-  - no console errors on any page.
-- Success criterion 8 also needs a person to use the app by hand in a real browser before the MVP is called done.
+The test design is in section 3.
 
-## 3. Open questions
+## 3. Testing
+
+### 3.1 Principles
+
+- **Tests never touch the dev data.** Every test run uses its own SQLite file, set through `ACCOUNTABLE_DB`. pytest makes a fresh file for each test, and Playwright makes one for each run. If `ACCOUNTABLE_DB` points at the dev file, the backend refuses to start in test mode.
+- **Fixed inputs.**
+  - Business rules that depend on the date take a `today` argument, so pytest can pin the date.
+  - The seed is deterministic.
+  - End-to-end assertions are worked out from the data the test can see, not from hard-coded numbers that change with the calendar.
+- **Every requirement has at least one test.** Test names or comments mention the requirement IDs they cover (for example `test_r_stg_7_reverts_customer_status`), so `grep R-STG-7` finds them.
+- **Test what the user sees.** Playwright finds elements by role, label and text. A `data-testid` is added only where nothing else is stable, such as pipeline columns and cards.
+- **No sleeps.** Tests wait for something visible or a network response, never for a fixed time.
+- **Passing tests aren't the finish line.** Success criterion 8 also needs a person to try the app by hand (section 3.7).
+
+### 3.2 Running the tests
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs Vitest, then pytest, then Playwright. Stops at the first failure and exits non-zero. Needs nothing else running. |
+| `npm -w frontend run test` | Vitest only (`-- path/to/file.test.ts` for one file) |
+| `uv run pytest backend/tests` | pytest only (`backend/tests/test_deals.py::test_name` for one test) |
+| `npx playwright test` | Playwright only (`e2e/pipeline.spec.ts` for one file, `--headed` to watch) |
+
+### 3.3 Backend tests (pytest, `backend/tests/`)
+
+A `conftest.py` fixture creates a temporary database and the tables, and yields a FastAPI `TestClient` and a connection. Data is built with small factory helpers, not the full seed, except in `test_seed.py`.
+
+| File | Covers |
+|---|---|
+| `test_validation.py` | Required fields for each record (R-REC-1); email format (R-REC-2); value and probability limits (R-REC-3); the website scheme (R-REC-4); defaults (R-REC-5); an activity needing a contact or a deal; the shape of 422 responses |
+| `test_crud.py` | Create, read, update and delete for each resource; 404 for missing records; list fields such as `contact_count`, `open_value` and `is_late` |
+| `test_stages.py` | Probability reset on a stage change (R-STG-1); a hand-set probability kept across other edits (R-STG-2); the stage-change event and its text (R-STG-3); won makes the contact a customer, with an event, and doesn't when they already are one (R-STG-4); the close date set on Won or Lost (R-STG-5); `is_late` at the boundary days (R-STG-6); reverting when a deal leaves Won, kept when the contact has another win or was edited since (R-STG-7); `furthest_stage` |
+| `test_delete.py` | Every delete rule (R-DEL-2 to R-DEL-5), including an activity linked to both records deleted from either side; the counts in each `delete-preview` |
+| `test_pipeline.py` | Moves within a column and between columns, with positions renumbered and no gaps or duplicates; a move to a position past the end; column and board totals; open-only board totals; the 90-day window for Won and Lost (R-PIPE-1, R-PIPE-5) |
+| `test_timeline.py` | Activities and events merged newest first; an activity linked to both records showing in both timelines (R-ACT-2, R-ACT-3) |
+| `test_dashboard.py` | Every figure against a small hand-built dataset with a fixed `today`: headline figures, 12 months with zero months filled in, the funnel by `furthest_stage`, the pipeline segments, overdue and next-7-day follow-ups with done ones left out, recent activity limited to 10 (R-DASH-1 to R-DASH-9) |
+| `test_seed.py` | Record counts within range; every status and stage present; won and lost deals spread over the past months, some older than 90 days; late deals; overdue, due-this-week and done follow-ups; events consistent with stages; winners' contacts are customers; reseeding twice gives the same data (R-SEED-1 to R-SEED-6) |
+| `test_persistence.py` | Data written through one engine can be read through a new engine on the same file, which stands in for a restart (R-RUN-5); `seed --reset` wipes changes and restores the sample data (R-RUN-4); a missing file is created and seeded on startup (R-RUN-3) |
+
+### 3.4 Frontend tests (Vitest, `frontend/src/**/*.test.ts(x)`)
+
+Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetch layer.
+
+- `lib/format.test.ts`: full and short money (`$48,000`, `$48k`, `$1.2M`), dates and relative times.
+- `lib/stages.test.ts`: stage order, default probabilities, open and closed, late, and overdue versus upcoming, all at day boundaries.
+- `lib/validation.test.ts`: each Zod schema accepts valid input and gives the expected message for each invalid field.
+- `pages/Pipeline.test.tsx`: the optimistic move updates the column and board totals at once, and rolls back with a message when the API returns an error (R-PIPE-6).
+- `components/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
+- `components/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
+- `components/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
+
+### 3.5 End-to-end tests (Playwright, `e2e/`)
+
+**Setup** (`playwright.config.ts`):
+
+- `webServer` starts the backend on port 8001, with `ACCOUNTABLE_DB` set to a temp file and `ACCOUNTABLE_TEST=1`. It also starts the frontend on port 5174, proxying to 8001. Neither touches the dev ports, so the tests can run while `npm run dev` is up.
+- The tests use the installed Google Chrome (`channel: "chrome"`) at a 1440 by 900 viewport.
+- `workers: 1`, because the tests share one database. Before each test file, a `POST /api/test/reset` call reseeds the database. That endpoint only exists when `ACCOUNTABLE_TEST=1`.
+- A shared fixture records `console.error` messages and `pageerror` events, and fails the test if there are any.
+- Traces, screenshots and video are kept on failure.
+- Dragging uses `page.mouse` down, several move steps and up, because dnd-kit ignores the synthetic events `dragTo` sends. One test also moves a card with the keyboard (R-PIPE-9).
+
+| File | Covers |
+|---|---|
+| `smoke.spec.ts` | The app opens on the dashboard, and every nav item opens its page with sample data and no console errors |
+| `organizations.spec.ts` | Add, search, sort, edit and delete; the organization page lists its contacts and deals; deleting keeps them with no organization |
+| `contacts.spec.ts` | The same table actions; the status filter; the contact page shows its organization, deals and timeline; deleting keeps its deals and removes its activities |
+| `deals.spec.ts` | The same table actions; a late deal is marked; changing the stage in the form resets the probability; deleting removes its activities from the contact's timeline |
+| `validation.spec.ts` | Each form refuses to save without its required fields and names them; a bad email; an activity with no contact or deal |
+| `activities.spec.ts` | Log an activity from a deal and link it to a contact, and it shows in both timelines; edit and delete it; add a follow-up, see it on the dashboard, mark it done, and it disappears |
+| `pipeline.spec.ts` | Drag between columns, which changes the stage, probability and totals at once, and the deals table agrees; drag within a column, and the order holds after a refresh; add a deal from a column; win a deal, which makes the contact a customer, then move it back, which reverts them; a stage-change entry appears in the timeline; Won and Lost show only the last 90 days |
+| `dashboard.spec.ts` | The line chart, bar chart, funnel and pipeline visual render; the headline figures match `/api/dashboard`; winning a deal updates "won this month"; a new follow-up appears in the list |
+| `persistence.spec.ts` | Changes survive a page reload |
+
+### 3.6 Success criteria coverage
+
+| Criterion in `intent.md` | Covered by |
+|---|---|
+| 1. One command, lands on the dashboard with sample data | `smoke.spec.ts`, `test_seed.py`, plus the manual check |
+| 2. Add, search, sort, edit and delete; persistence; delete rules; validation; reset | `organizations`, `contacts`, `deals`, `validation` and `persistence` specs; `test_delete.py`, `test_validation.py`, `test_persistence.py` |
+| 3. Status filter and linked records on each page | `contacts.spec.ts`, `organizations.spec.ts`, `DataTable.test.tsx` |
+| 4. Pipeline drag, stage, probability, order, totals, add in column, late | `pipeline.spec.ts`, `test_pipeline.py`, `test_stages.py`, `Pipeline.test.tsx` |
+| 5. Timelines, both-link activities, auto-customer, follow-ups | `activities.spec.ts`, `pipeline.spec.ts`, `test_timeline.py`, `test_stages.py` |
+| 6. Dashboard figures match the data and update | `dashboard.spec.ts`, `test_dashboard.py` |
+| 7. Sharp, modern, on brand | Manual check (section 3.7) |
+| 8. Used end to end in a real browser | Manual check (section 3.7) |
+
+### 3.7 Manual acceptance check
+
+Before the MVP is called done, a person runs `npm run seed` and `npm run dev`, and works through this list in Chrome with the console open. The result is recorded in `docs/STATUS.md`.
+
+1. The dashboard loads with all charts and figures and looks on brand. The numbers make sense against the pipeline.
+2. On each table: search, sort both ways, add a record, edit it, delete it, and read the delete dialog's counts.
+3. On contacts: filter by each status.
+4. Open an organization, a contact and a deal, and follow every link between them.
+5. Log a note, a call and an email, one linked to both a contact and a deal. Add a follow-up due tomorrow and check it on the dashboard, then mark it done.
+6. On the pipeline: drag a deal through each stage to Won, and check the totals, the contact's new status and both timelines. Drag it back out and check the contact reverts. Reorder cards in a column, then refresh.
+7. Try to save each form with required fields missing and with a bad email.
+8. Refresh, stop and restart the app, and check every change is still there. Run `npm run seed` and check the sample data is back.
+9. Look at every screen at 1440px and 1024px wide for layout, spacing, type, colors and alignment, against the `brand` skill.
+10. The console shows no errors or warnings at the end.
+
+## 4. Open questions
 
 None at present.
