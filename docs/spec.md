@@ -545,7 +545,7 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 | 1. One command, lands on the dashboard with sample data | `smoke.spec.ts`, `test_seed.py`, plus the manual check |
 | 2. Add, search, sort, edit and delete; persistence; delete rules; validation; reset | `organizations`, `contacts`, `deals`, `validation` and `persistence` specs; `test_delete.py`, `test_validation.py`, `test_persistence.py` |
 | 3. Status filter and linked records on each page | `contacts.spec.ts`, `organizations.spec.ts`, `DataTable.test.tsx` |
-| 4. Pipeline drag, stage, probability, order, totals, add in column, late | `pipeline.spec.ts`, `test_pipeline.py`, `test_stages.py`, `Pipeline.test.tsx` |
+| 4. Pipeline drag, stage, probability, order, totals, add in column, late | `pipeline.spec.ts`, `test_pipeline.py`, `test_stages.py`, `PipelinePage.test.tsx` |
 | 5. Timelines, both-link activities, auto-customer, follow-ups | `activities.spec.ts`, `pipeline.spec.ts`, `test_timeline.py`, `test_stages.py` |
 | 6. Dashboard figures match the data and update | `dashboard.spec.ts`, `test_dashboard.py` |
 | 7. Sharp, modern, on brand | Manual check (section 3.7) |
