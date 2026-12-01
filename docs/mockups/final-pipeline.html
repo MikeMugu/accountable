@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable - Pipeline (final)</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="final.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar panel">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><rect width="26" height="26" rx="8" fill="#073B4C"/><path d="M7 18 13 7l6 11" fill="none" stroke="#06D6A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Accountable</div>
+    <nav id="nav" style="display:flex;gap:4px"></nav>
+    <div class="right"><span class="search" id="search" style="min-width:220px"></span><a class="btn btn-primary" href="#" id="add"></a></div>
+  </header>
+
+  <div class="title">
+    <div><h1>Pipeline</h1><div class="sub">Drag a card to change its stage or its place in a column.</div></div>
+  </div>
+
+  <section class="panel summary">
+    <div class="row">
+      <div class="big"><div class="l">Open pipeline</div><div class="v" id="ov"></div></div>
+      <div class="big"><div class="l">Expected revenue</div><div class="v" id="ev"></div></div>
+      <div class="bar-wrap"><div id="stack"></div><div class="seg-labels" id="seg"></div></div>
+    </div>
+  </section>
+
+  <div class="board" style="margin-bottom:8px"><div style="grid-column:1/span 4"></div><div class="closed-label">Closed · last 90 days</div></div>
+  <section class="board" id="board"></section>
+</div>
+<script>
+$("#nav").innerHTML = navLinks("pipeline", "final");
+$("#search").innerHTML = icon("search", 16) + "Search deals";
+$("#add").innerHTML = icon("plus", 16) + "Add deal";
+$("#ov").textContent = money(KPI.openValue);
+$("#ev").textContent = money(KPI.expected);
+$("#stack").innerHTML = stackedBar({ height: 14, radius: 7 });
+$("#seg").innerHTML = PIPE.map((s) => `<div style="flex:${s.value}">${s.label} ${short(s.value)}</div>`).join("");
+
+const initials = (n) => n.split(" ").map((p) => p[0]).join("").slice(0, 2);
+const card = (d, closed, extra = "") => `<div class="card ${extra}">
+  <div class="top-row"><span class="c-name">${d.name}</span><span class="c-val">${short(d.value)}</span></div>
+  <div class="c-org">${d.org}</div>
+  ${closed ? `<div class="bottom">${icon("calendar", 12)}${dateLabel(d.close)}</div>` : `
+  <div class="bottom"><span class="av">${initials(d.contact)}</span><span class="${d.late ? "late-text" : ""}">${dateLabel(d.close)}</span>${d.late ? latePill() : ""}<span class="prob">${d.prob}%</span></div>
+  <div class="probbar"><i style="width:${d.prob}%"></i></div>`}
+</div>`;
+
+// One card (Clinic expansion package) is shown mid-drag from Proposal into Negotiation.
+const dragged = DEALS.find((x) => x.id === 11);
+$("#board").innerHTML = STAGES.map((s) => {
+  const ds = columnDeals(s.key);
+  let cards = ds.filter((d) => d.id !== dragged.id).map((d) => card(d, !s.open));
+  if (s.key === "negotiation") cards.splice(1, 0, card(dragged, false, "dragging"));
+  return `<div class="col ${s.open ? "" : "closed"}">
+    <div class="col-h h-${s.key}"><div class="t"><span>${s.label}</span><span class="mono">${ds.length}</span></div>
+      <div class="f"><span>${short(sum(ds, (d) => d.value))}</span><span>exp ${short(sum(ds, expected))}</span></div></div>
+    ${cards.join("")}
+    <a class="add" href="#">${icon("plus", 14)}Add deal</a>
+  </div>`;
+}).join("");
+</script>
+</body>
+</html>

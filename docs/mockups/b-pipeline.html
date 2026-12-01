@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable - Pipeline (B: Midnight rail)</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="b.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail"><div class="mark">A</div><nav id="nav" style="display:flex;flex-direction:column;gap:6px"></nav><div class="me">SR</div></aside>
+  <main>
+    <div class="top">
+      <h1>Pipeline</h1>
+      <span class="search" id="search"></span>
+      <a class="btn btn-primary" href="#" id="add"></a>
+    </div>
+
+    <section class="panel summary">
+      <div class="row">
+        <div class="big"><div class="l">Open pipeline</div><div class="v" id="ov"></div></div>
+        <div class="big"><div class="l">Expected revenue</div><div class="v" id="ev"></div></div>
+        <div class="bar-wrap"><div id="stack"></div><div class="seg-labels" id="seg"></div></div>
+      </div>
+    </section>
+
+    <div class="board" style="margin-bottom:8px"><div style="grid-column:1/span 4"></div><div class="closed-label">Closed · last 90 days</div></div>
+    <section class="board" id="board"></section>
+  </main>
+</div>
+<script>
+$("#nav").innerHTML = navLinks("pipeline", "b").replace(/Organizations/, "Orgs");
+$("#search").innerHTML = icon("search", 16) + "Search deals";
+$("#add").innerHTML = icon("plus", 16) + "Add deal";
+$("#ov").textContent = money(KPI.openValue);
+$("#ev").textContent = money(KPI.expected);
+$("#stack").innerHTML = stackedBar({ height: 14, radius: 7 });
+$("#seg").innerHTML = PIPE.map((s) => `<div style="flex:${s.value}">${s.label} ${short(s.value)}</div>`).join("");
+
+const initials = (n) => n.split(" ").map((p) => p[0]).join("").slice(0, 2);
+const card = (d, closed) => `<div class="card">
+  <div class="top-row"><span class="c-name">${d.name}</span><span class="c-val">${short(d.value)}</span></div>
+  <div class="c-org">${d.org}</div>
+  ${closed ? `<div class="bottom">${icon("calendar", 12)}${dateLabel(d.close)}</div>` : `
+  <div class="bottom"><span class="av">${initials(d.contact)}</span><span class="${d.late ? "late-text" : ""}">${dateLabel(d.close)}</span>${d.late ? latePill() : ""}<span class="prob">${d.prob}%</span></div>
+  <div class="probbar"><i style="width:${d.prob}%"></i></div>`}
+</div>`;
+
+$("#board").innerHTML = STAGES.map((s) => {
+  const ds = columnDeals(s.key);
+  return `<div class="col ${s.open ? "" : "closed"}">
+    <div class="col-h h-${s.key}"><div class="t"><span>${s.label}</span><span class="mono">${ds.length}</span></div>
+      <div class="f"><span>${short(sum(ds, (d) => d.value))}</span><span>exp ${short(sum(ds, expected))}</span></div></div>
+    ${ds.map((d) => card(d, !s.open)).join("")}
+    <a class="add" href="#">${icon("plus", 14)}Add deal</a>
+  </div>`;
+}).join("");
+</script>
+</body>
+</html>

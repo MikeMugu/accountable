@@ -335,8 +335,10 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 - The page background is `--page`. Content sits on white panels with rounded corners, a soft shadow and no outline.
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
-- A fixed left sidebar, 232px wide, sits on a white panel. It has the Accountable wordmark at the top (Instrument Sans, semibold) and five nav items with icons: Dashboard, Pipeline, Deals, Contacts and Organizations. The active item has a Sea Green tint and Midnight text.
-- The main area has 32px padding and a page header with the title (28px, semibold), an optional subtitle, and actions on the right.
+- The chosen design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot beside each. It is mockup C (Workspace) with the sales funnel and pipeline board from mockup B.
+- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), the five nav items with icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item is filled Midnight with white text.
+- The content is at most 1440px wide, with 24px side padding.
+- Each page opens with a title in Instrument Serif at 44px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
 - Spacing uses a 4px scale. Body text is 14px and table text is 14px with 44px rows.
 
 #### Type
@@ -357,37 +359,66 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 
 ### 2.7 Screens
 
-**Dashboard.** The greeting line is in Instrument Serif, with today's date below it. Under it is a row of five headline tiles: each has a label, a large mono figure, and a small comparison with last month where one makes sense. Below the tiles is a 12-column grid:
+**Dashboard** (`docs/mockups/final-dashboard.png`). The title is a greeting for the time of day, followed by one fact in Sea Green italic, for example "Good morning. $54k won this month." Under it, the page has two columns.
 
-- The revenue-won line chart takes 8 columns. It has a Sea Green line, a faint area fill and dots on hover.
-- The follow-ups list takes 4 columns. It has two groups, Overdue with a Raspberry count and Upcoming, and each item has a checkbox.
-- The won and lost bar chart takes 6 columns, with grouped bars.
-- The sales funnel takes 6 columns. It is a set of horizontal bars in stage colors that get narrower down the stages, each labeled with the stage, value and count.
-- The pipeline visual takes 12 columns. It is one stacked horizontal bar of the open stages, with a legend that shows each stage's value and expected revenue. It links to `/pipeline`.
-- Recent activity takes 12 columns. It is a compact list with a type icon, a description, the linked records and the relative time.
+- **Today**, a 360px column on the left that stays in view as the page scrolls:
+  - today's date in Instrument Serif, with "Your follow-ups" under it;
+  - an Overdue group with a Raspberry count badge, where each item has a light Raspberry tint and says how late it is ("6d late");
+  - a Next 7 days group with a grey count badge;
+  - a checkbox to mark each follow-up done, and a link to its contact or deal;
+  - a "Log activity" button at the foot.
+- **The main column**, from top to bottom:
+  - **Four headline tiles.**
+    - Expected revenue is the featured tile, filled Sea Green with Midnight text.
+    - The other three are open pipeline (with the number of late deals), won this month (with the change on last month), and deals won this month (with the number of overdue follow-ups).
+    - Each tile has a small icon chip at its top right.
+  - **Revenue won and Deals won and lost**, side by side at 1.4 to 1.
+    - The line chart has the 12-month total in its header, a Sea Green-ink line with a faint area fill, and a tooltip on the latest month.
+    - The bar chart groups won (Sea Green) and lost (Marigold) for each month.
+  - **Sales funnel and Open pipeline**, side by side at 1 to 1.
+    - The funnel is a true funnel shape: one trapezoid per open stage, stacked and centered, in the stage colors.
+      - Each segment's top edge is as wide as its stage's value, and its bottom edge as wide as the next stage's, so the outline narrows smoothly. The last segment tapers to about 70% of its own width.
+      - The value is shown inside each segment in mono, white on Cerulean and Midnight on the others.
+      - To the right, each row shows the stage name, its number of deals and, from Qualified down, the share of value carried from the stage before in Sea Green ink, for example "83% of Qualified".
+      - It's drawn as SVG paths in a Recharts `Customized` layer, or as a small SVG component, because Recharts' own `FunnelChart` can't show the side labels.
+    - The open pipeline is a donut of the open stages by value, with the total open value in its center. Its legend lists each stage's count, value and expected revenue. A "Pipeline" link goes to `/pipeline`.
+  - **Recent activity**: a list of the latest entries, each with a type icon, a description, the linked record in Cerulean and the relative time.
 
-The charts use light gridlines, axis labels in `--ink-muted` and tooltips on white panels.
+The overdue count from R-DASH-1 appears as the badge on the Overdue group and in the deals-won tile. The charts use light gridlines, mono axis labels in `--ink-faint` and Midnight tooltips.
 
 **Tables.** The page header has the title, a record count, a search field and the Add button. On Contacts, a segmented control for the status filter sits beside the search. The table is a white panel with a sticky header row, sortable headings that show an arrow, and a row highlight on hover. The edit and delete icon buttons show on hover and keyboard focus. Late deals show a Raspberry "Late" pill next to the close date, which is also shown in Raspberry text.
 
-**Record pages.** The header has the record name, its pill (status or stage) and the Edit and Delete buttons. The page has two columns:
+**Record pages.** The serif title is the record name, and the header also has its pill (status or stage) and the Edit and Delete buttons. The page has two columns:
 
 - The left column, 4 of 12, holds a details panel and a linked records panel.
 - The right column, 8 of 12, holds the timeline with "Log activity" at the top.
 
 Each timeline entry has an icon (note, call, email or system), the description, the date and the linked records, plus a follow-up chip that shows the date, overdue in Raspberry, and a "Mark done" action. System entries are shown in a quieter muted style.
 
-**Pipeline.** The header shows the open total and the open expected revenue as large mono figures. Below it are six columns of equal width, which scroll sideways only when the screen is narrower than about 1280px. Each column header has the stage dot, name, count, total and expected revenue, and the Won and Lost columns are visually a little quieter.
+**Pipeline** (`docs/mockups/final-pipeline.png`). Under the serif title is a summary panel. It shows the open pipeline and expected revenue as large mono figures, next to a stacked bar of the open stages, with each stage's name and value under its segment.
 
-Each card is a white panel showing:
+The board has six columns.
 
-- the deal name;
+- **Open columns:** the four open stages take equal widths.
+- **Won and Lost:** these two columns are a little narrower, and sit under a "Closed · last 90 days" label.
+- **Narrow screens:** the board scrolls sideways only when the screen is narrower than about 1280px.
+
+Each column header is a solid block of its stage color. It shows the stage name and the number of deals, and below them the total value and the expected revenue in mono.
+
+- New, Qualified and Proposal headers use Midnight text, and Negotiation uses white.
+- Won uses a light Raspberry tint with Raspberry-ink text, and Lost a light grey with muted text, so the closed columns are quieter.
+
+An open card is a white panel showing:
+
+- the deal name and its value, on the first line;
 - the organization, in muted text;
-- the value in mono;
-- the probability;
-- the close date, with a "Late" pill when the deal is late.
+- the main contact's initials, the close date and the probability;
+- a "Late" pill and Raspberry date when the deal is late;
+- a thin probability bar along the bottom.
 
-The card being dragged lifts with a stronger shadow, and the drop position is shown as a gap. "Add deal" is a ghost button at the foot of each column.
+Cards in Won and Lost are more compact: name, value, organization and close date.
+
+The card being dragged lifts, tilting slightly and casting a stronger shadow. The cards in the target column move apart to show where it will land. "Add deal" is a soft button at the foot of each column.
 
 **Dialogs.** Forms and delete confirmations are centered white panels over a Midnight backdrop at 40% opacity, with focus kept inside the dialog. Each field's error shows under the field in Raspberry, and the first invalid field gets the focus. In a delete dialog, the delete button is filled Raspberry and the Cancel button is the default.
 

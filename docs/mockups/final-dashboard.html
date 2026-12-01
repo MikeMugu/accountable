@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable - Dashboard (final)</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="final.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar panel">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 26 26"><rect width="26" height="26" rx="8" fill="#073B4C"/><path d="M7 18 13 7l6 11" fill="none" stroke="#06D6A0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Accountable</div>
+    <nav id="nav" style="display:flex;gap:4px"></nav>
+    <div class="right"><span class="search" id="search" style="min-width:220px"></span><a class="btn btn-primary" href="#" id="add"></a></div>
+  </header>
+
+  <div class="title">
+    <div>
+      <h1>Good morning. <em id="hl"></em></h1>
+      <div class="sub">Sales over the last 12 months, in US dollars.</div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <aside class="panel today">
+      <div class="d">Monday, Nov 30</div>
+      <div class="dw">Your follow-ups</div>
+      <h3>Overdue <span class="n red" id="no"></span></h3>
+      <div id="over"></div>
+      <h3>Next 7 days <span class="n grey" id="nu"></span></h3>
+      <div id="up"></div>
+      <a class="btn btn-quiet log" href="#" id="log"></a>
+    </aside>
+
+    <div class="right-col">
+      <section class="kstrip" id="kpis"></section>
+
+      <div class="g2">
+        <section class="panel box">
+          <div class="bh"><div><h2>Revenue won</h2><div class="sub">Per month</div></div><span class="num" style="font-weight:600" id="tot"></span></div>
+          <div id="line"></div>
+        </section>
+        <section class="panel box">
+          <div class="bh"><div><h2>Deals won and lost</h2><div class="sub">Per month</div></div>
+            <div class="legend"><span><i class="dot" style="background:var(--sea-green)"></i>Won</span><span><i class="dot" style="background:var(--marigold)"></i>Lost</span></div></div>
+          <div id="bars"></div>
+        </section>
+      </div>
+
+      <div class="g2b">
+        <section class="panel box">
+          <div class="bh"><div><h2>Sales funnel</h2><div class="sub">Value of deals that reached each stage</div></div></div>
+          <div class="hf" id="funnel"></div>
+        </section>
+        <section class="panel box">
+          <div class="bh"><div><h2>Open pipeline</h2><div class="sub">By stage, value and expected revenue</div></div><a class="btn btn-ghost" href="final-pipeline.html" id="go"></a></div>
+          <div class="donut-wrap"><div id="donut"></div><div class="dl" id="dl"></div></div>
+        </section>
+      </div>
+
+      <section class="panel box">
+        <div class="bh"><h2>Recent activity</h2><a class="sub" href="#">View all</a></div>
+        <div class="feed" id="feed"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+$("#nav").innerHTML = navLinks("dashboard", "final");
+$("#search").innerHTML = icon("search", 16) + "Search";
+$("#add").innerHTML = icon("plus", 16) + "Add deal";
+$("#log").innerHTML = icon("plus", 15) + "Log activity";
+$("#go").innerHTML = "Pipeline " + icon("arrow", 14);
+$("#hl").textContent = `${short(KPI.wonThisMonth)} won this month.`;
+
+const task = (f, over) => `<div class="task ${over ? "over" : ""}"><span class="check"></span><div><div class="t">${f.what}</div><div class="r">${icon(f.type, 12)}${f.rec}</div></div><span class="when">${over ? dueLabel(f.due).replace(" overdue", "d late").replace(/ days?/, "") : dueLabel(f.due)}</span></div>`;
+$("#no").textContent = FOLLOW_UPS.overdue.length;
+$("#nu").textContent = FOLLOW_UPS.upcoming.length;
+$("#over").innerHTML = FOLLOW_UPS.overdue.map((f) => task(f, true)).join("");
+$("#up").innerHTML = FOLLOW_UPS.upcoming.map((f) => task(f, false)).join("");
+
+const pct = Math.round(((KPI.wonThisMonth - KPI.wonLastMonth) / KPI.wonLastMonth) * 100);
+$("#kpis").innerHTML = [
+  ["Expected revenue", money(KPI.expected), `from ${KPI.openCount} open deals`, "deals", "feature"],
+  ["Open pipeline", money(KPI.openValue), `${KPI.late} deals running late`, "pipeline"],
+  ["Won this month", money(KPI.wonThisMonth), `+${pct}% on October`, "arrow"],
+  ["Deals won this month", KPI.wonCountThisMonth, `${KPI.overdue} follow-ups overdue`, "customer"],
+].map(([l, v, s, ic, cls]) => `<div class="panel k ${cls || ""}"><span class="chip" style="${cls ? "" : "background:#EEF3F4;color:var(--ink-muted)"}">${icon(ic, 17)}</span><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+
+$("#tot").textContent = money(MONTHS.reduce((a, m) => a + m.wonValue, 0));
+$("#line").innerHTML = lineChart({ width: 560, height: 220, pad: { t: 14, r: 10, b: 26, l: 46 } });
+$("#bars").innerHTML = barChart({ width: 400, height: 220 });
+
+const fmax = FUNNEL[0].value;
+// Funnel: stacked trapezoids, each narrowing from its own value to the next stage's value.
+(function () {
+  const W = 460, fw = 270, cx = fw / 2, rowH = 50, gap = 4, minW = 70;
+  const width = (v) => Math.max(minW, (fw * v) / fmax);
+  let out = "";
+  FUNNEL.forEach((s, i) => {
+    const top = width(s.value);
+    const bottom = i < FUNNEL.length - 1 ? width(FUNNEL[i + 1].value) : top * 0.72;
+    const y0 = i * (rowH + gap), y1 = y0 + rowH;
+    out += `<path d="M${cx - top / 2},${y0} L${cx + top / 2},${y0} L${cx + bottom / 2},${y1} L${cx - bottom / 2},${y1} Z" fill="${s.color}" stroke-linejoin="round"/>`;
+    const ink = s.key === "negotiation" ? "#fff" : "var(--midnight)";
+    out += `<text x="${cx}" y="${y0 + rowH / 2 + 5}" text-anchor="middle" style="font:600 14px var(--font-mono);fill:${ink}">${short(s.value)}</text>`;
+    // labels to the right
+    const lx = fw + 26;
+    out += `<text x="${lx}" y="${y0 + 21}" style="font:600 13px var(--font-sans);fill:var(--midnight)">${s.label}</text>`;
+    out += `<text x="${lx}" y="${y0 + 38}" style="font:12px var(--font-mono);fill:var(--ink-muted)">${s.count} deals</text>`;
+    if (i) {
+      const pct = Math.round((s.value / FUNNEL[i - 1].value) * 100);
+      out += `<text x="${W}" y="${y0 + 21}" text-anchor="end" style="font:600 12px var(--font-mono);fill:var(--sea-green-ink)">${pct}%</text>`;
+      out += `<text x="${W}" y="${y0 + 38}" text-anchor="end" style="font:11px var(--font-sans);fill:var(--ink-faint)">of ${FUNNEL[i - 1].label}</text>`;
+    }
+  });
+  const H = FUNNEL.length * (rowH + gap) - gap;
+  $("#funnel").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" class="chart" role="img" aria-label="Sales funnel">${out}</svg>`;
+})();
+
+// donut
+(function () {
+  const R = 78, r = 52, cx = 95, cy = 95, total = sum(PIPE, (s) => s.value);
+  let a0 = -Math.PI / 2, out = "";
+  const gap = 0.03;
+  PIPE.forEach((s) => {
+    const a1 = a0 + (2 * Math.PI * s.value) / total;
+    const s0 = a0 + gap / 2, s1 = a1 - gap / 2, large = s1 - s0 > Math.PI ? 1 : 0;
+    const p = (rad, ang) => `${cx + rad * Math.cos(ang)},${cy + rad * Math.sin(ang)}`;
+    out += `<path d="M${p(R, s0)} A${R},${R} 0 ${large} 1 ${p(R, s1)} L${p(r, s1)} A${r},${r} 0 ${large} 0 ${p(r, s0)} Z" fill="${s.color}"/>`;
+    a0 = a1;
+  });
+  out += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="font:600 18px var(--font-mono);fill:var(--midnight)">${short(total)}</text><text x="${cx}" y="${cy + 14}" text-anchor="middle" style="font:11px var(--font-sans);fill:var(--ink-muted)">open value</text>`;
+  $("#donut").innerHTML = `<svg viewBox="0 0 190 190" width="190" height="190">${out}</svg>`;
+  $("#dl").innerHTML = PIPE.map((s) => `<div class="row"><i class="dot" style="background:${s.color}"></i><span class="nm">${s.label} <span class="muted mono" style="font-size:12px">${s.count}</span></span><span><div class="vv">${short(s.value)}</div><div class="ee">exp ${short(s.expected)}</div></span></div>`).join("");
+})();
+
+$("#feed").innerHTML = RECENT.slice(0, 6).map((r) => `<div class="it"><span class="ic ${r.kind}">${typeIcon(r.kind)}</span><div style="min-width:0"><div class="x">${r.text}</div><div class="rr">${r.rec}</div></div><span class="w">${r.when}</span></div>`).join("");
+</script>
+</body>
+</html>
