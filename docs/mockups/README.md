@@ -2,7 +2,7 @@
 
 Three design directions for the dashboard and pipeline, following `docs/spec.md` and the `brand` skill. Open the HTML files in a browser. The PNG beside each one is a 1440px-wide Playwright screenshot. All three use the same sample data, from `shared.js`, with today fixed as November 30, 2026.
 
-**Chosen: `final-dashboard` and `final-pipeline`.** This is direction C, with B's sales funnel and pipeline board, styled by `final.css`. Section 2.7 of the spec describes it. A, B and C are kept for reference.
+**The target design is `final-dashboard` and `final-pipeline`.** The built app should match them. This is direction C, with B's pipeline board and a funnel-shaped sales funnel, styled by `final.css`. Sections 2.6 and 2.7 of the spec describe it. A, B and C are kept only for reference.
 
 | Direction | Dashboard | Pipeline | Idea |
 |---|---|---|---|

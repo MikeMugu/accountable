@@ -335,7 +335,7 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 - The page background is `--page`. Content sits on white panels with rounded corners, a soft shadow and no outline.
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
-- The chosen design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot beside each. It is mockup C (Workspace) with the sales funnel and pipeline board from mockup B.
+- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The built dashboard and pipeline should match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference.
 - Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), the five nav items with icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item is filled Midnight with white text.
 - The content is at most 1440px wide, with 24px side padding.
 - Each page opens with a title in Instrument Serif at 44px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
@@ -525,7 +525,7 @@ Before the MVP is called done, a person runs `npm run seed` and `npm run dev`, a
 6. On the pipeline: drag a deal through each stage to Won, and check the totals, the contact's new status and both timelines. Drag it back out and check the contact reverts. Reorder cards in a column, then refresh.
 7. Try to save each form with required fields missing and with a bad email.
 8. Refresh, stop and restart the app, and check every change is still there. Run `npm run seed` and check the sample data is back.
-9. Look at every screen at 1440px and 1024px wide for layout, spacing, type, colors and alignment, against the `brand` skill.
+9. Look at every screen at 1440px and 1024px wide for layout, spacing, type, colors and alignment, against the `brand` skill. Compare the dashboard and pipeline side by side with `docs/mockups/final-dashboard.png` and `final-pipeline.png`.
 10. The console shows no errors or warnings at the end.
 
 ## 4. Open questions
