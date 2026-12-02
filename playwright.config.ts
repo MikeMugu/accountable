@@ -35,7 +35,8 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "npm -w frontend run dev",
+      // --bypass-lock: the tests use their own port, so they can run beside `npm run dev`.
+      command: "npm -w frontend run dev -- --bypass-lock",
       url: `http://localhost:${WEB_PORT}`,
       env: {
         ...process.env,

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,green \"uv run python -m uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm -w frontend run dev\"",
     "seed": "uv run python -m backend.app.seed --reset",
-    "test": "npm run test:web && npm run test:api && npm run test:e2e",
+    "test": "concurrently -m 1 --success all -n web,api,e2e -c magenta,cyan,green \"npm run test:web\" \"npm run test:api\" \"npm run test:e2e\"",
     "test:web": "npm -w frontend run test",
     "test:api": "uv run pytest",
     "test:e2e": "playwright test",
