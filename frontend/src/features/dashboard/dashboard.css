@@ -1,0 +1,58 @@
+/* The dashboard, following docs/mockups/final-dashboard.html. */
+.cols { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+.today { padding: 22px; position: sticky; top: 16px; }
+.today .d { font: 400 34px/1 var(--font-serif); }
+.today .dw { color: var(--ink-muted); margin: 4px 0 18px; }
+.today h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); margin: 18px 0 6px; display: flex; gap: 8px; align-items: center; }
+.today .n { font: 600 11px var(--font-mono); padding: 1px 7px; border-radius: var(--radius-pill); letter-spacing: 0; }
+.today .n.red { background: var(--raspberry); color: var(--white); }
+.today .n.grey { background: var(--quiet); color: var(--ink-muted); }
+.today .none { color: var(--ink-faint); margin: 4px 0; font-size: 13px; }
+.task { display: grid; grid-template-columns: 18px 1fr auto; gap: 12px; padding: 11px 12px; border-radius: 10px; margin: 0 -12px; align-items: start; }
+.task.over { background: var(--raspberry-wash); }
+.task .t { font-weight: 500; }
+.task .r { font-size: 12px; color: var(--cerulean); margin-top: 1px; display: inline-flex; gap: 5px; align-items: center; }
+.task .r:hover { text-decoration: underline; }
+.task .when { font: 500 12px var(--font-mono); color: var(--ink-muted); white-space: nowrap; }
+.task.over .when { color: var(--raspberry-ink); }
+.today .log { width: 100%; margin-top: 16px; }
+
+.right-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.kstrip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.k { padding: 18px 20px; position: relative; overflow: hidden; }
+.k .l { font-size: 13px; color: var(--ink-muted); font-weight: 500; padding-right: 36px; }
+.k .v { font: 600 30px var(--font-mono); letter-spacing: -0.04em; margin-top: 10px; }
+.k .s { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+.k .chip-ic { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--page); color: var(--ink-muted); }
+.k.feature { background: var(--sea-green); }
+.k.feature .l, .k.feature .s { color: var(--midnight); }
+.k.feature .chip-ic { background: var(--midnight-tint); color: var(--midnight); }
+
+.g2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; }
+.g2b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.box .bh.top { align-items: flex-start; margin-bottom: 16px; }
+
+.donut-wrap { display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; }
+.donut { border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 50%; }
+.dl { display: flex; flex-direction: column; gap: 10px; }
+.dl .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 10px; align-items: center; }
+.dl .nm { font-weight: 500; }
+.dl .vv { font: 600 13px var(--font-mono); text-align: right; }
+.dl .ee { font: 11px var(--font-mono); color: var(--ink-muted); text-align: right; }
+
+.feed { display: flex; flex-direction: column; }
+.feed .it { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; }
+.feed .it + .it { box-shadow: 0 -1px 0 var(--hairline); }
+.feed .ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--quiet); color: var(--ink-muted); }
+.feed .ic.system { background: var(--cerulean-tint); color: var(--cerulean); }
+.feed .ic.customer { background: var(--raspberry-tint); color: var(--raspberry-ink); }
+.feed .x { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed .rr { font-size: 12px; color: var(--cerulean); }
+.feed .rr:hover { text-decoration: underline; }
+.feed .w { font: 12px var(--font-mono); color: var(--ink-faint); white-space: nowrap; }
+
+@media (max-width: 1279px) {
+  .cols { grid-template-columns: 300px minmax(0, 1fr); }
+  .kstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g2, .g2b { grid-template-columns: minmax(0, 1fr); }
+}

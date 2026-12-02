@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable - Dashboard (B: Midnight rail)</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="b.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail"><div class="mark">A</div><nav id="nav" style="display:flex;flex-direction:column;gap:6px"></nav><div class="me">SR</div></aside>
+  <main>
+    <div class="top">
+      <h1>Dashboard</h1>
+      <span class="search" id="search"></span>
+      <a class="btn btn-quiet" href="#">Log activity</a>
+      <a class="btn btn-primary" href="#" id="add"></a>
+    </div>
+
+    <div class="layout">
+      <div class="stack-col">
+        <section class="hero">
+          <div class="row">
+            <div>
+              <p class="hi">Good morning. <em id="heroLine"></em></p>
+              <div class="date">Monday, November 30, 2026 · figures in USD</div>
+            </div>
+          </div>
+          <div class="figs" id="figs"></div>
+          <div id="line"></div>
+          <div class="ch"><span>Revenue won per month, last 12 months</span><span class="mono" id="total12"></span></div>
+        </section>
+
+        <div class="two">
+          <section class="panel box">
+            <div class="bh"><div><h2>Sales funnel</h2><div class="sub">Value of deals that reached each stage</div></div></div>
+            <div class="hf" id="funnel"></div>
+          </section>
+          <section class="panel box">
+            <div class="bh"><div><h2>Deals won and lost</h2><div class="sub">Per month</div></div>
+              <div class="legend"><span><i class="dot" style="background:var(--sea-green)"></i>Won</span><span><i class="dot" style="background:var(--marigold)"></i>Lost</span></div></div>
+            <div id="bars"></div>
+          </section>
+        </div>
+
+        <section class="panel box">
+          <div class="bh"><div><h2>Open pipeline by stage</h2><div class="sub" id="pipeSub"></div></div><a class="btn btn-quiet" href="b-pipeline.html" id="go"></a></div>
+          <div id="stack"></div>
+          <div class="ptiles" id="ptiles"></div>
+        </section>
+      </div>
+
+      <div class="stack-col">
+        <section class="panel side-card">
+          <h2>Follow-ups</h2>
+          <div class="tabs"><span class="on">Overdue<b class="count" id="ovc"></b></span><span>Next 7 days</span></div>
+          <div id="fu"></div>
+        </section>
+        <section class="panel side-card">
+          <h2 style="margin-bottom:14px">Recent activity</h2>
+          <div class="tl" id="recent"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+$("#nav").innerHTML = navLinks("dashboard", "b").replace(/Organizations/, "Orgs");
+$("#search").innerHTML = icon("search", 16) + "Search";
+$("#add").innerHTML = icon("plus", 16) + "Add deal";
+$("#go").innerHTML = "Open pipeline " + icon("arrow", 14);
+
+$("#heroLine").textContent = `${short(KPI.expected)} expected from ${KPI.openCount} open deals.`;
+const pct = Math.round(((KPI.wonThisMonth - KPI.wonLastMonth) / KPI.wonLastMonth) * 100);
+$("#figs").innerHTML = [
+  ["Open pipeline", money(KPI.openValue), `${KPI.openCount} deals · ${KPI.late} late`],
+  ["Expected revenue", money(KPI.expected), "value x probability"],
+  ["Won this month", money(KPI.wonThisMonth), `+${pct}% on Oct`, "green"],
+  ["Deals won this month", KPI.wonCountThisMonth, `${KPI.overdue} follow-ups overdue`],
+].map(([l, v, s, c]) => `<div><div class="l">${l}</div><div class="v ${c || ""}">${v}</div><div class="s">${s}</div></div>`).join("");
+$("#line").innerHTML = lineChart({ width: 900, height: 230, color: "var(--sea-green)", stroke: "var(--sea-green)" });
+$("#total12").textContent = money(MONTHS.reduce((a, m) => a + m.wonValue, 0)) + " won in 12 months";
+
+const fmax = FUNNEL[0].value;
+$("#funnel").innerHTML = FUNNEL.map((s, i) => {
+  const conv = i ? `<div class="conv">${Math.round((s.value / FUNNEL[i - 1].value) * 100)}% of value carried from ${FUNNEL[i - 1].label}</div>` : "";
+  return `${conv}<div class="r"><span class="lab">${s.label}</span><div class="track"><div class="bar ${s.key === "negotiation" ? "dark" : ""}" style="width:${(s.value / fmax) * 100}%;background:${s.color}">${short(s.value)}</div></div><span class="cnt">${s.count} deals</span></div>`;
+}).join("");
+$("#bars").innerHTML = barChart({ width: 460, height: 238 });
+
+$("#pipeSub").textContent = `${money(KPI.openValue)} open · ${money(KPI.expected)} expected`;
+$("#stack").innerHTML = stackedBar({ height: 12, radius: 6 });
+$("#ptiles").innerHTML = PIPE.map((s) => `<div class="ptile"><div class="k"><i class="dot" style="background:${s.color}"></i>${s.label}<span class="muted mono" style="margin-left:auto;font-weight:400">${s.count}</span></div><div class="v">${money(s.value)}</div><div class="e">exp ${money(s.expected)}</div></div>`).join("");
+
+$("#ovc").textContent = FOLLOW_UPS.overdue.length;
+$("#fu").innerHTML = FOLLOW_UPS.overdue.map((f) => `<div class="fu"><span class="check"></span><div><div class="t">${f.what}</div><div class="r">${f.rec}</div><div class="d over">${icon("calendar", 12)}${dueLabel(f.due)}</div></div></div>`).join("") +
+  `<div class="muted" style="font-size:12px;padding-top:8px">${FOLLOW_UPS.upcoming.length} more due in the next 7 days</div>`;
+
+$("#recent").innerHTML = RECENT.slice(0, 8).map((r) => `<div class="it"><span class="ic ${r.kind}">${icon(r.kind === "stage" ? "stage" : r.kind === "customer" ? "customer" : r.kind, 14)}</span><div><div class="x">${r.text}</div><div class="m"><a>${r.rec}</a> · ${r.when}</div></div></div>`).join("");
+</script>
+</body>
+</html>

@@ -1,1 +1,44 @@
-The project has not yet started.
+The MVP is built, following `docs/plan.md` steps 1 to 13. All automated tests pass. Step 14's manual acceptance check (spec 3.7) is still to be done by a person.
+
+## How to run
+
+Needs Node 24 or later and uv. From the repo root:
+
+```
+npm install
+uv sync
+npm run dev      # backend on :8000 and frontend on :5173; open http://localhost:5173
+npm run seed     # reset the database to the sample data
+npm test         # Vitest, then pytest, then Playwright (needs Google Chrome installed)
+npm run gen:api  # after changing the API: regenerate the frontend's API types
+```
+
+The dev database is `data/accountable.db` (git-ignored). It is created and filled with sample data the first time the backend starts. The tests use their own databases, and the end-to-end tests use ports 8001 and 5174, so they can run beside `npm run dev`.
+
+## Done
+
+- `docs/intent.md` clarified after an interview: stage probabilities, delete rules for linked records, activities linked to a contact and/or deal, auto-promoting a contact to customer when a deal is won, a 12-month dashboard range, Won/Lost columns on the board, required fields, and sample data size.
+- `docs/spec.md` written: numbered requirements, data model, API, frontend structure, brand tokens, screen designs and test plan for the MVP. A follow-up interview added: Won/Lost columns show the last 90 days, a contact's customer status reverts when the deal leaves Won (unless they have another win), the deal form suggests contacts from the deal's organization, and the dashboard lists follow-ups due in the next 7 days.
+- `docs/spec.md` has a full Testing section (section 3).
+- `docs/mockups/`: three design directions; the target design is `final-dashboard.html` and `final-pipeline.html`.
+- `docs/plan.md`: files, a 14-step build order with the requirements each step delivers, risks, and the tests that prove each requirement. Code layout tightened (services own all queries, `config.py` and `deps.py`, `ui/` and `features/`, generated API types).
+- **Backend** (steps 1 to 7): FastAPI, SQLAlchemy Core and SQLite, with every rule in `backend/app/services/`. Deterministic sample data relative to today. 160 pytest tests.
+- **Frontend** (steps 8 to 12): React, Vite and TypeScript. Dashboard, pipeline board (dnd-kit, mouse and keyboard), tables, record pages, timelines and forms. 49 Vitest tests.
+- **End to end**: 41 Playwright tests in Chrome. Each test reseeds the database first, and fails on any console error, page error or request that leaves the machine.
+- **Polish** (step 13): the dashboard and pipeline were compared side by side with the mockup screenshots at 1440px, and every screen was checked at 1024px with no sideways scrolling.
+
+## Decisions made while building
+
+- The dashboard's headline tiles show full amounts ($186,625), as the mockup does, rather than shortened ones. Following spec 2.6, the mockups decide looks.
+- The open-pipeline donut is the pipeline visual for R-DASH-5. Clicking it goes to the pipeline. The overdue follow-up count appears on the Overdue badge and in the "Deals won this month" tile.
+- Upcoming follow-ups show "Today", "Tomorrow" or a date ("Dec 4"), as in the mockup. Overdue ones show "6d late".
+- Every screen refetches its data when it's shown, so figures always match the data (R-DASH-9).
+- On the pipeline, Left and Right arrows move a picked-up card to the next column and Up and Down move it within its column. Space picks up and drops a card, and Enter opens it.
+- The end-to-end tests reseed the database before every test, not just every file, so tests don't depend on each other.
+- `npm test` runs Vitest, pytest and Playwright one after another and always runs all three, so one failing runner doesn't hide another's results. It exits non-zero if any fail. The end-to-end Vite server starts with `--bypass-lock` so it can run beside `npm run dev`.
+- Playwright keeps traces and screenshots on failure but not video, which would need an extra ffmpeg download.
+- The backend runs as `python -m uvicorn` because Windows Application Control on this machine blocks the `uvicorn.exe` launcher.
+
+## Next
+
+- The manual acceptance check in spec 3.7, done by a person in Chrome with the console open. Record the result here.

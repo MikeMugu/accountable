@@ -1,0 +1,92 @@
+/* Brand tokens (from the brand skill) and shared pieces for every mockup. */
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+:root {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --sea-green: #06D6A0; --marigold: #FFC145; --coral: #F78C6B;
+  --cerulean: #118AB2; --raspberry: #EF476F;
+  --midnight: #073B4C; --sea-mist: #CDD8DB;
+
+  --sea-green-ink: #047A5C; --marigold-ink: #8A5A00; --coral-ink: #A8441F; --raspberry-ink: #C2254D;
+
+  --page: #F0F4F5; --panel: #FFFFFF;
+  --ink: var(--midnight); --ink-muted: #4A6B76; --ink-faint: #7C959D; --hairline: #E1E8EA;
+
+  --radius-panel: 14px; --radius-control: 8px; --radius-pill: 999px;
+  --shadow-panel: 0 1px 2px rgba(7, 59, 76, .06), 0 4px 16px rgba(7, 59, 76, .05);
+  --shadow-lift: 0 10px 30px rgba(7, 59, 76, .18), 0 2px 6px rgba(7, 59, 76, .10);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.45;
+  color: var(--ink); background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+.icon { flex: none; }
+
+.panel { background: var(--panel); border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+  border-radius: var(--radius-control); border: 0; font: 600 14px var(--font-sans); cursor: pointer;
+}
+.btn-primary { background: var(--sea-green); color: var(--midnight); }
+.btn-quiet { background: #E6EDEF; color: var(--midnight); }
+.btn-ghost { background: transparent; color: var(--ink-muted); }
+
+.search {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; min-width: 240px;
+  background: var(--panel); border-radius: var(--radius-control); color: var(--ink-faint);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* pills */
+.pill {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill);
+  font: 600 12px var(--font-sans); white-space: nowrap;
+}
+.stage-new { background: rgba(6, 214, 160, .16); color: var(--sea-green-ink); }
+.stage-qualified { background: rgba(255, 193, 69, .22); color: var(--marigold-ink); }
+.stage-proposal { background: rgba(247, 140, 107, .20); color: var(--coral-ink); }
+.stage-negotiation { background: rgba(17, 138, 178, .14); color: var(--cerulean); }
+.stage-won { background: rgba(239, 71, 111, .14); color: var(--raspberry-ink); }
+.stage-lost { background: #E6EDEF; color: var(--ink-muted); }
+.late { background: var(--raspberry); color: #fff; }
+.late-text { color: var(--raspberry-ink); }
+
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* charts */
+.chart { display: block; overflow: visible; }
+.chart .grid { stroke: #E6EDEF; stroke-width: 1; }
+.chart .axis { fill: var(--ink-faint); font: 11px var(--font-mono); }
+.chart .tip { fill: var(--midnight); }
+.chart .tip-l { fill: var(--sea-mist); font: 10px var(--font-sans); }
+.chart .tip-v { fill: #fff; font: 600 12px var(--font-mono); }
+.chart .f-l { fill: var(--midnight); font: 600 13px var(--font-sans); }
+.chart .f-v { fill: var(--midnight); font: 12px var(--font-mono); }
+.chart .on-dark { fill: #fff; }
+.stack { display: flex; gap: 3px; overflow: hidden; }
+.stack span { display: block; min-width: 6px; }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* checkbox */
+.check { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px #B5C6CB; flex: none; background: #fff; }
+
+/* pipeline card basics */
+.card { background: var(--panel); border-radius: 12px; box-shadow: var(--shadow-panel); padding: 12px 14px; }
+.card .c-name { font-weight: 600; }
+.card .c-org { color: var(--ink-muted); font-size: 13px; }
+.card.dragging { box-shadow: var(--shadow-lift); transform: rotate(-1.5deg); }
+.drop-gap { height: 64px; border-radius: 12px; background: rgba(6, 214, 160, .12); box-shadow: inset 0 0 0 2px rgba(6, 214, 160, .55); }

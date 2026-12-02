@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable - Pipeline (A: Classic)</title>
+<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="a.css">
+<script src="shared.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side panel">
+    <div class="brand"><span class="mark"><i></i></span>Accountable</div>
+    <nav id="nav"></nav>
+    <div class="foot">Mockup A · Classic</div>
+  </aside>
+  <main>
+    <div class="head">
+      <div><h1>Pipeline</h1><div class="muted" style="margin-top:4px">Drag a card to change its stage or its place in a column.</div></div>
+      <div class="board-totals" id="totals"></div>
+    </div>
+    <div class="toolbar">
+      <span class="search" id="search"></span>
+      <span class="muted" style="margin-left:auto;font-size:13px">Won and Lost show the last 90 days</span>
+    </div>
+    <section class="board" id="board"></section>
+  </main>
+</div>
+<script>
+$("#nav").innerHTML = navLinks("pipeline", "a");
+$("#search").innerHTML = icon("search", 16) + "Search deals";
+$("#totals").innerHTML = `<div><div class="l">Open pipeline</div><div class="v">${money(KPI.openValue)}</div></div><div><div class="l">Expected revenue</div><div class="v">${money(KPI.expected)}</div></div>`;
+
+const card = (d, extra = "") => `<div class="card ${extra}">
+  <div class="c-name">${d.name}</div>
+  <div class="c-org">${d.org}</div>
+  <div class="c-row"><span class="c-val">${short(d.value)}</span><span class="c-meta">${d.prob}%</span></div>
+  <div class="c-row" style="margin-top:6px"><span class="c-meta ${d.late ? "late-text" : ""}">${icon("calendar", 13)}${dateLabel(d.close)}</span>${d.late ? latePill() : ""}</div>
+</div>`;
+
+$("#board").innerHTML = STAGES.map((s) => {
+  const ds = columnDeals(s.key);
+  const total = sum(ds, (d) => d.value), exp = sum(ds, expected);
+  let cards = ds.map((d) => card(d)).join("");
+  // show a drag in progress in the Negotiation column
+  if (s.key === "negotiation") {
+    const parts = ds.map((d) => card(d));
+    parts.splice(1, 0, '<div class="drop-gap"></div>');
+    cards = parts.join("");
+  }
+  if (s.key === "proposal") {
+    cards = ds.map((d, i) => card(d, i === 0 ? "dragging" : "")).join("");
+  }
+  return `<div class="col ${s.open ? "" : "closed"}">
+    <div class="col-h">
+      <div class="t"><i class="dot" style="background:${s.color}"></i>${s.label}<span class="n">${ds.length}</span></div>
+      <div class="fig"><b>${short(total)}</b><span>exp ${short(exp)}</span></div>
+      ${s.open ? "" : '<div class="w90">Last 90 days</div>'}
+    </div>
+    ${cards}
+    <a class="add-in" href="#">${icon("plus", 15)}Add deal</a>
+  </div>`;
+}).join("");
+</script>
+</body>
+</html>
