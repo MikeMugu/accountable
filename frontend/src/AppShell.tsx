@@ -1,5 +1,5 @@
-import { Building2, DollarSign, Kanban, LayoutDashboard, Plus, Search, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Building2, HandCoins, LayoutDashboard, Plus, Search, SquareKanban, UsersRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
 import { DealFormDialog } from "./features/deals/DealForm";
@@ -8,15 +8,15 @@ import type { ContactRow, DealRow, OrganizationRow } from "./api/types";
 
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/pipeline", label: "Pipeline", icon: Kanban },
-  { to: "/deals", label: "Deals", icon: DollarSign },
-  { to: "/contacts", label: "Contacts", icon: Users },
+  { to: "/pipeline", label: "Pipeline", icon: SquareKanban },
+  { to: "/deals", label: "Deals", icon: HandCoins },
+  { to: "/contacts", label: "Contacts", icon: UsersRound },
   { to: "/organizations", label: "Organizations", icon: Building2 },
 ];
 
 function Logo() {
   return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
+    <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden>
       <rect width="26" height="26" rx="8" style={{ fill: "var(--midnight)" }} />
       <path d="M7 18 13 7l6 11" fill="none" style={{ stroke: "var(--sea-green)" }} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -33,10 +33,11 @@ export function AppShell() {
           <Logo />
           Accountable
         </NavLink>
+        <span className="divider" aria-hidden />
         <nav aria-label="Main">
           {NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
-              <Icon size={16} aria-hidden />
+              <Icon size={16} strokeWidth={1.75} aria-hidden />
               {label}
             </NavLink>
           ))}
@@ -65,6 +66,8 @@ function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
+  const input = useRef<HTMLInputElement>(null);
+  const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
   const enabled = open && query.trim().length > 0;
   const orgs = useApi<OrganizationRow[]>("/organizations", enabled);
   const contacts = useApi<ContactRow[]>("/contacts", enabled);
@@ -81,6 +84,19 @@ function GlobalSearch() {
     ].slice(0, 8);
   }, [query, deals.data, contacts.data, orgs.data]);
 
+  // Ctrl+K (Cmd+K on a Mac) jumps to the search field from anywhere.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        input.current?.focus();
+        input.current?.select();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   function go(hit: Hit | undefined) {
     if (!hit) return;
     navigate(hit.to);
@@ -89,14 +105,16 @@ function GlobalSearch() {
   }
 
   return (
-    <div className="search" style={{ minWidth: 220 }}>
-      <Search size={16} aria-hidden />
+    <div className="search">
+      <Search size={15} aria-hidden />
       <input
+        ref={input}
         type="search"
         role="combobox"
         aria-expanded={enabled}
         aria-controls="global-search-results"
         aria-label="Search everything"
+        aria-keyshortcuts="Control+K Meta+K"
         placeholder="Search"
         value={query}
         onFocus={() => setOpen(true)}
@@ -113,6 +131,9 @@ function GlobalSearch() {
           if (e.key === "Escape") setOpen(false);
         }}
       />
+      <kbd className="shortcut" aria-hidden>
+        {shortcut}
+      </kbd>
       {enabled ? (
         <div className="panel search-results" id="global-search-results" role="listbox">
           {hits.length === 0 ? (

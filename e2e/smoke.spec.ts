@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 test("R-RUN-1: the app opens on the dashboard with the sample data", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)\./);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Good (morning|afternoon|evening)/);
   await expect(page.getByRole("region", { name: "Headline figures" })).toBeVisible();
   await expect(page.getByTestId("recent-entry").first()).toBeVisible();
 });
@@ -23,4 +23,17 @@ test("R-RUN-2: every nav item opens its page with data, and nothing loads from o
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await check();
   }
+});
+
+test("Ctrl+K focuses the search from any page and finds a record", async ({ page }) => {
+  await page.goto("/pipeline");
+  await expect(page.getByTestId("column-new")).toBeVisible();
+  await page.keyboard.press("Control+K");
+  const search = page.getByRole("combobox", { name: "Search everything" });
+  await expect(search).toBeFocused();
+  await search.fill("ERP integration");
+  await expect(page.getByRole("option", { name: /ERP integration/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/deals\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("ERP integration");
 });

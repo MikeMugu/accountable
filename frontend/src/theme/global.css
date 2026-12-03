@@ -26,20 +26,36 @@ h1, h2, h3 { margin: 0; }
 
 /* Shell */
 .wrap { max-width: 1440px; margin: 0 auto; padding: 16px 24px 40px; }
-.topbar { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; margin-bottom: 26px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin-right: 22px; letter-spacing: -0.01em; }
+.topbar { display: flex; align-items: center; gap: 4px; height: 58px; padding: 0 12px 0 16px; margin-bottom: 26px; }
+.logo { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; letter-spacing: -0.02em; color: var(--midnight); }
 .logo svg { display: block; }
-.topbar nav { display: flex; gap: 4px; }
-.nav-item { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; color: var(--ink-muted); font-weight: 500; }
+.topbar .divider { width: 1px; height: 22px; background: var(--hairline); margin: 0 14px 0 18px; }
+.topbar nav { display: flex; gap: 2px; }
+.nav-item {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: var(--radius-control);
+  color: var(--ink-muted); font-weight: 500; font-size: 14px; transition: background-color 120ms, color 120ms;
+}
+.nav-item svg { color: var(--ink-faint); transition: color 120ms; }
 .nav-item:hover { color: var(--midnight); background: var(--page); }
-.nav-item.active { background: var(--midnight); color: var(--white); }
+.nav-item:hover svg { color: var(--ink-muted); }
+.nav-item.active { background: var(--midnight-tint); color: var(--midnight); font-weight: 600; }
+.nav-item.active svg { color: var(--sea-green-ink); }
 .topbar .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.topbar .search { height: 34px; min-width: 260px; background: var(--page); box-shadow: none; transition: background-color 120ms, box-shadow 120ms; }
+.topbar .search:hover { box-shadow: inset 0 0 0 1px var(--hairline); }
+.topbar .search:focus-within { background: var(--panel); box-shadow: inset 0 0 0 2px var(--cerulean); }
+.topbar .search input::placeholder { color: var(--ink-faint); }
+.topbar .shortcut {
+  font: 500 11px/1 var(--font-mono); color: var(--ink-faint); padding: 4px 6px; border-radius: 5px; white-space: nowrap;
+  background: var(--panel); box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.topbar .search:focus-within .shortcut { visibility: hidden; }
+.topbar .btn { height: 34px; }
 
 /* Page title */
 .title { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; gap: 20px; }
-.title h1 { font: 400 44px/1.05 var(--font-serif); letter-spacing: -0.01em; }
-.title h1 em { color: var(--sea-green-ink); }
-.title .sub { color: var(--ink-muted); margin-top: 6px; }
+.title h1 { font: 600 28px/1.2 var(--font-sans); letter-spacing: -0.02em; color: var(--midnight); }
+.title .sub { color: var(--ink-muted); margin-top: 4px; }
 .title .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .title .heading { display: flex; align-items: center; gap: 14px; }
 
@@ -152,7 +168,7 @@ tr:hover .row-actions, tr:focus-within .row-actions { opacity: 1; }
 .toast.error { background: var(--raspberry); }
 
 /* Global search */
-.search-results { position: absolute; top: 42px; left: 0; right: 0; min-width: 320px; padding: 6px; z-index: 40; }
+.search-results { position: absolute; top: 40px; left: 0; right: 0; min-width: 320px; padding: 6px; z-index: 40; }
 .search-results a, .search-results .none { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--ink); }
 .search-results a[data-active="true"], .search-results a:hover { background: var(--page); }
 .search-results .kind { margin-left: auto; font-size: 12px; color: var(--ink-faint); }
@@ -217,12 +233,12 @@ dl.details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 /* Smaller laptop screens: everything still fits at 1024px wide. */
 @media (max-width: 1279px) {
   .wrap { padding: 16px 20px 32px; }
-  .topbar { gap: 4px; padding-left: 14px; }
-  .logo { margin-right: 6px; font-size: 16px; }
-  .topbar nav { gap: 2px; }
+  .topbar { padding-left: 14px; }
+  .topbar .divider { margin: 0 8px 0 12px; }
   .nav-item { padding: 0 9px; gap: 6px; font-size: 13px; }
   .topbar .right { gap: 8px; }
-  .topbar .search { min-width: 150px !important; }
+  .topbar .search { min-width: 150px; }
+  .topbar .shortcut { display: none; }
   .title .actions .search { min-width: 180px; }
   table.data th, table.data td { padding: 0 10px; }
   table.data td { max-width: 190px; }

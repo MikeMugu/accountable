@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 
-import { greeting, money, shortMoney } from "../../lib/format";
+import { greeting, money } from "../../lib/format";
 import { Loading, PageHeader } from "../../ui/common";
 import { useDashboard } from "./api";
 import { PipelineDonut } from "./charts/PipelineDonut";
@@ -18,17 +18,12 @@ export function DashboardPage() {
   const { data, isLoading } = useDashboard();
   const navigate = useNavigate();
   if (isLoading || !data) return <Loading what="Loading your dashboard" />;
-  const won = data.kpis.won_value_this_month;
   const total = data.months.reduce((sum, m) => sum + m.won_value, 0);
 
   return (
     <>
       <PageHeader
-        title={
-          <>
-            {greeting()} <em>{won ? `${shortMoney(won)} won this month.` : "Here's your pipeline."}</em>
-          </>
-        }
+        title={greeting()}
         sub="Sales over the last 12 months, in US dollars."
       />
       <div className="cols">
