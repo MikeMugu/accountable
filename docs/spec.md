@@ -182,7 +182,7 @@ browser  --HTTP-->  Vite dev server :5173  --/api proxy-->  FastAPI :8000  -->  
 |---|---|
 | Routing | React Router |
 | Server data and caching | TanStack Query |
-| Tables (sort, filter) | TanStack Table |
+| Tables (sort, filter) | TanStack Table v9, with its features and sort functions set up once in `ui/tableFeatures.ts` |
 | Charts | Recharts |
 | Drag and drop | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`) |
 | Forms and validation | React Hook Form with Zod |
@@ -192,6 +192,10 @@ browser  --HTTP-->  Vite dev server :5173  --/api proxy-->  FastAPI :8000  -->  
 | API types, generated from the backend's OpenAPI schema | openapi-typescript |
 | Fonts (the brand's Google Fonts, bundled so they work offline) | `@fontsource` packages |
 | Backend | FastAPI, SQLAlchemy Core, Pydantic, uvicorn |
+| Formatting and linting | Prettier and ESLint (typescript-eslint, React Hooks and jsx-a11y recommended rules); ruff |
+| Type checking | tsc; ty |
+| Coverage | `@vitest/coverage-v8`; pytest-cov |
+| Secret scanning | gitleaks, installed separately and set up in `.gitleaks.toml` |
 
 ### 2.2 Data model
 
@@ -506,15 +510,20 @@ The card being dragged lifts, tilting slightly and casting a stronger shadow. Th
 - **Every requirement has at least one test.** Test names or comments mention the requirement IDs they cover (for example `test_r_stg_7_reverts_customer_status`), so `grep R-STG-7` finds them.
 - **Test what the user sees.** Playwright finds elements by role, label and text. A `data-testid` is added only where nothing else is stable, such as pipeline columns and cards.
 - **No sleeps.** Tests wait for something visible or a network response, never for a fixed time.
+- **At least 80% unit test coverage.** Vitest needs 80% of lines, statements, functions and branches, and pytest 80% of statements. Coverage leaves out tests, test helpers, generated types and `main.tsx`, which only mounts the app.
+- **Checks are never weakened.** No disable comments, ignores or lowered thresholds. A rule that doesn't suit the code is raised with a person first.
 - **Passing tests aren't the finish line.** A person also tries the app by hand (section 3.6).
 
-### 3.2 Running the tests
+### 3.2 Running the tests and checks
 
 | Command | What it does |
 |---|---|
+| `npm run check` | Every check, one after another, exiting non-zero if any fails: Prettier and ESLint for the frontend, ruff format and ruff check for the backend, tsc and ty, gitleaks over the git history and the files on disk, then `npm test`. ESLint and ruff allow a cyclomatic complexity of at most 15 per function, and ESLint fails on warnings too. gitleaks allows the git-ignored `.env` |
+| `npm run check:quick` | The same without the end-to-end tests |
+| `npm run format` | Fixes the formatting with Prettier and ruff format |
 | `npm test` | Runs Vitest, then pytest, then Playwright. All three always run, and it exits non-zero if any fails. Needs nothing else running, and can run beside `npm run dev`. |
-| `npm run test:web` | Vitest only (`npm -w frontend run test -- path/to/file.test.ts` for one file) |
-| `npm run test:api` | pytest only (`uv run pytest backend/tests/test_deals.py -k name` for one test) |
+| `npm run test:web` | Vitest only, with coverage (`npm -w frontend run test -- path/to/file.test.ts` for one file) |
+| `npm run test:api` | pytest only, with coverage (`uv run pytest backend/tests/test_deals.py -k name` for one test) |
 | `npm run test:e2e` | Playwright only (`npx playwright test e2e/pipeline.spec.ts` for one file, `--headed` to watch) |
 | `npm run gen:api` | Regenerates the frontend's API types after a backend change. `test_openapi.py` fails until this is run |
 
@@ -532,7 +541,7 @@ A `conftest.py` fixture creates a temporary database and the tables, overrides `
 | `test_pipeline.py` | Moves within a column and between columns, with positions renumbered and no gaps or duplicates; a move to a position past the end; column and board totals; open-only board totals; the 90-day window for Won and Lost (R-PIPE-1, R-PIPE-5) |
 | `test_timeline.py` | Activities and events merged newest first; an activity linked to both records showing in both timelines (R-ACT-2, R-ACT-3) |
 | `test_dashboard.py` | Every figure against a small hand-built dataset with a fixed `today`: headline figures, 12 months with zero months filled in, the funnel by `furthest_stage`, the pipeline segments, overdue and next-7-day follow-ups with done ones left out, recent activity limited to 10 (R-DASH-1 to R-DASH-9) |
-| `test_seed.py` | Record counts within range; every status and stage present; won and lost deals spread over the past months, some older than 90 days; late deals; overdue, due-this-week and done follow-ups; events consistent with stages; winners' contacts are customers; reseeding twice gives the same data (R-SEED-1 to R-SEED-6) |
+| `test_seed.py` | Record counts within range; every status and stage present; won and lost deals spread over the past months, some older than 90 days; late deals; overdue, due-this-week and done follow-ups; events consistent with stages; winners' contacts are customers; reseeding twice gives the same data, and every timestamp comes from the seed date, never the clock (R-SEED-1 to R-SEED-6) |
 | `test_openapi.py` | The committed `frontend/src/api/openapi.json` matches the backend's current schema, so `npm test` fails if someone changed the API without running `npm run gen:api` |
 | `test_persistence.py` | Data written through one engine can be read through a new engine on the same file, which stands in for a restart (R-RUN-5); `seed --reset` wipes changes and restores the sample data (R-RUN-4); a missing file is created and seeded on startup (R-RUN-3) |
 
@@ -545,10 +554,12 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 - `lib/validation.test.ts`: each Zod schema accepts valid input and gives the expected message for each invalid field.
 - `features/pipeline/PipelinePage.test.tsx`: the optimistic move updates the column and board totals at once, and rolls back with a message when the API returns an error (R-PIPE-6).
 - `features/dashboard/charts/SalesFunnel.test.tsx`: the funnel's segment widths, taper, share labels and an empty funnel (R-DASH-4).
-- `ui/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
+- `ui/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing, with text sorted ignoring case; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
 - `ui/ConfirmDelete.test.tsx`: the dialog names the record and the linked records for each type, and Cancel is the default (R-DEL-1).
 - `ui/form/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
 - `features/deals/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
+
+Besides these, every page, form, record page, timeline, chart, shared UI component, the app shell and the API client has a test file beside it. Each one checks what the user sees and what is sent to the API, through roles, labels and visible text.
 
 ### 3.5 End-to-end tests (Playwright, `e2e/`)
 
