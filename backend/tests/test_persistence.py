@@ -39,7 +39,12 @@ def test_r_run_4_seed_command_resets(tmp_path):
     env = {**os.environ, "ACCOUNTABLE_DB": str(db)}
     for _ in range(2):
         result = subprocess.run(
-            [sys.executable, "-m", "backend.app.seed", "--reset"], cwd=REPO_ROOT, env=env, capture_output=True, text=True
+            [sys.executable, "-m", "backend.app.seed", "--reset"],
+            check=False,
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
         )
         assert result.returncode == 0, result.stderr
     engine = make_engine(f"sqlite:///{db.as_posix()}")

@@ -7,5 +7,7 @@ from backend.app.export_openapi import schema
 
 
 def test_committed_openapi_schema_is_current():
-    committed = json.loads((REPO_ROOT / "frontend" / "src" / "api" / "openapi.json").read_text(encoding="utf-8"))
+    committed = json.loads(
+        (REPO_ROOT / "frontend" / "src" / "api" / "openapi.json").read_text(encoding="utf-8")
+    )
     assert committed == json.loads(json.dumps(schema())), "The API changed. Run `npm run gen:api`."

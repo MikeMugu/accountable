@@ -1,4 +1,12 @@
-import { Building2, HandCoins, LayoutDashboard, Plus, Search, SquareKanban, UsersRound } from "lucide-react";
+import {
+  Building2,
+  HandCoins,
+  LayoutDashboard,
+  Plus,
+  Search,
+  SquareKanban,
+  UsersRound,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router";
 
@@ -18,7 +26,14 @@ function Logo() {
   return (
     <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden>
       <rect width="26" height="26" rx="8" style={{ fill: "var(--midnight)" }} />
-      <path d="M7 18 13 7l6 11" fill="none" style={{ stroke: "var(--sea-green)" }} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M7 18 13 7l6 11"
+        fill="none"
+        style={{ stroke: "var(--sea-green)" }}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -36,7 +51,12 @@ export function AppShell() {
         <span className="divider" aria-hidden />
         <nav aria-label="Main">
           {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+            >
               <Icon size={16} strokeWidth={1.75} aria-hidden />
               {label}
             </NavLink>
@@ -78,9 +98,15 @@ function GlobalSearch() {
     if (!q) return [];
     const match = (name: string) => name.toLowerCase().includes(q);
     return [
-      ...(deals.data ?? []).filter((d) => match(d.name)).map((d) => ({ kind: "Deal", name: d.name, to: `/deals/${d.id}` })),
-      ...(contacts.data ?? []).filter((c) => match(c.name)).map((c) => ({ kind: "Contact", name: c.name, to: `/contacts/${c.id}` })),
-      ...(orgs.data ?? []).filter((o) => match(o.name)).map((o) => ({ kind: "Organization", name: o.name, to: `/organizations/${o.id}` })),
+      ...(deals.data ?? [])
+        .filter((d) => match(d.name))
+        .map((d) => ({ kind: "Deal", name: d.name, to: `/deals/${d.id}` })),
+      ...(contacts.data ?? [])
+        .filter((c) => match(c.name))
+        .map((c) => ({ kind: "Contact", name: c.name, to: `/contacts/${c.id}` })),
+      ...(orgs.data ?? [])
+        .filter((o) => match(o.name))
+        .map((o) => ({ kind: "Organization", name: o.name, to: `/organizations/${o.id}` })),
     ].slice(0, 8);
   }, [query, deals.data, contacts.data, orgs.data]);
 

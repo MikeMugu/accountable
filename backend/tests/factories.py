@@ -24,7 +24,12 @@ def deal(client: TestClient, **fields: Any) -> dict[str, Any]:
 
 
 def activity(client: TestClient, **fields: Any) -> dict[str, Any]:
-    body = {"type": "note", "description": "Spoke to them", "occurred_at": "2026-11-20T10:00:00Z", **fields}
+    body = {
+        "type": "note",
+        "description": "Spoke to them",
+        "occurred_at": "2026-11-20T10:00:00Z",
+        **fields,
+    }
     return _post(client, "/api/activities", body)
 
 
@@ -35,7 +40,9 @@ def patch(client: TestClient, path: str, **fields: Any) -> dict[str, Any]:
 
 
 def move(client: TestClient, deal_id: int, stage: str, position: int = 0) -> dict[str, Any]:
-    response = client.post(f"/api/deals/{deal_id}/move", json={"stage": stage, "position": position})
+    response = client.post(
+        f"/api/deals/{deal_id}/move", json={"stage": stage, "position": position}
+    )
     assert response.status_code == 200, response.text
     return response.json()
 

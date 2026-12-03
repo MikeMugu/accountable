@@ -22,10 +22,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        title={greeting()}
-        sub="Sales over the last 12 months, in US dollars."
-      />
+      <PageHeader title={greeting()} sub="Sales over the last 12 months, in US dollars." />
       <div className="cols">
         <TodayPanel overdue={data.follow_ups.overdue} upcoming={data.follow_ups.upcoming} />
         <div className="right-col">

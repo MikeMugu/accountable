@@ -27,7 +27,11 @@ export function DealCard({ deal, dragging = false }: { deal: DealRow; dragging?:
                 {initials(deal.contact_name)}
               </span>
             ) : null}
-            {deal.close_date ? <span className={deal.is_late ? "late-text" : ""}>{shortDate(deal.close_date)}</span> : <span>No date</span>}
+            {deal.close_date ? (
+              <span className={deal.is_late ? "late-text" : ""}>{shortDate(deal.close_date)}</span>
+            ) : (
+              <span>No date</span>
+            )}
             {deal.is_late ? <LateBadge /> : null}
             <span className="prob">{deal.probability}%</span>
           </div>
@@ -48,7 +52,9 @@ export function DealCard({ deal, dragging = false }: { deal: DealRow; dragging?:
 type SortableProps = { deal: DealRow; onOpen: (deal: DealRow) => void };
 
 export function SortableDealCard({ deal, onOpen }: SortableProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   const style: CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
@@ -60,6 +66,8 @@ export function SortableDealCard({ deal, onOpen }: SortableProps) {
       style={style}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={0}
       aria-roledescription="Deal card"
       aria-label={`${deal.name}, ${deal.organization_name ?? "no organization"}`}
       data-testid={`deal-card-${deal.id}`}

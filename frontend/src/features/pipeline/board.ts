@@ -49,7 +49,9 @@ export function applyMove(pipeline: Pipeline, move: Move, today: string): Pipeli
 export type Layout = Record<Stage, number[]>;
 
 export function layoutOf(pipeline: Pipeline): Layout {
-  return Object.fromEntries(pipeline.columns.map((c) => [c.stage, c.deals.map((d) => d.id)])) as Layout;
+  return Object.fromEntries(
+    pipeline.columns.map((c) => [c.stage, c.deals.map((d) => d.id)]),
+  ) as Layout;
 }
 
 export function columnOf(layout: Layout, id: number): Stage | undefined {

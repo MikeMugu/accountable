@@ -30,7 +30,10 @@ def last_months(today: date, count: int = 12) -> list[str]:
 
 
 def _months(all_deals: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
-    points = {key: {"month": key, "won_value": 0, "won_count": 0, "lost_count": 0} for key in last_months(today)}
+    points: dict[str, dict[str, Any]] = {
+        key: {"month": key, "won_value": 0, "won_count": 0, "lost_count": 0}
+        for key in last_months(today)
+    }
     for deal in all_deals:
         if deal["stage"] not in ("won", "lost") or not deal["close_date"]:
             continue
@@ -50,7 +53,9 @@ def _funnel(all_deals: list[dict[str, Any]]) -> list[dict[str, Any]]:
     funnel = []
     for stage in OPEN_STAGES:
         reached = [d for d in all_deals if order(d["furthest_stage"]) >= order(stage)]
-        funnel.append({"stage": stage, "value": sum(d["value"] for d in reached), "count": len(reached)})
+        funnel.append(
+            {"stage": stage, "value": sum(d["value"] for d in reached), "count": len(reached)}
+        )
     return funnel
 
 
@@ -83,7 +88,9 @@ def _follow_ups(conn: Connection, today: date) -> dict[str, list[dict[str, Any]]
             "description": row["description"],
             "follow_up_date": row["follow_up_date"],
             "days_overdue": max(0, (today - due).days),
-            "contact": {"id": row["contact_id"], "name": row["contact_name"]} if row["contact_id"] else None,
+            "contact": {"id": row["contact_id"], "name": row["contact_name"]}
+            if row["contact_id"]
+            else None,
             "deal": {"id": row["deal_id"], "name": row["deal_name"]} if row["deal_id"] else None,
         }
         (overdue if due < today else upcoming).append(item)
@@ -97,7 +104,9 @@ def build(conn: Connection, today: date) -> dict[str, Any]:
     first_of_month = today.replace(day=1)
     last_month_day = first_of_month - timedelta(days=1)
     last_month = month_key(last_month_day.year, last_month_day.month)
-    won_in = lambda key: [d for d in all_deals if d["stage"] == "won" and (d["close_date"] or "")[:7] == key]  # noqa: E731
+    won_in = lambda key: [
+        d for d in all_deals if d["stage"] == "won" and (d["close_date"] or "")[:7] == key
+    ]
     follow_ups = _follow_ups(conn, today)
 
     return {

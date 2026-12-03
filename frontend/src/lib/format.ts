@@ -1,6 +1,10 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 
 /** Full amount with its currency: $48,000 */
 export function money(value: number): string {

@@ -25,8 +25,12 @@ def test_r_act_3_activity_linked_to_both_shows_in_both(client):
 
 def test_r_act_5_follow_up_overdue_versus_upcoming_at_day_boundary(client, clock):
     contact = f.contact(client)
-    f.activity(client, contact_id=contact["id"], description="Due yesterday", follow_up_date="2026-11-29")
-    f.activity(client, contact_id=contact["id"], description="Due today", follow_up_date="2026-11-30")
+    f.activity(
+        client, contact_id=contact["id"], description="Due yesterday", follow_up_date="2026-11-29"
+    )
+    f.activity(
+        client, contact_id=contact["id"], description="Due today", follow_up_date="2026-11-30"
+    )
     follow_ups = client.get("/api/dashboard").json()["follow_ups"]
     assert [x["description"] for x in follow_ups["overdue"]] == ["Due yesterday"]
     assert [x["description"] for x in follow_ups["upcoming"]] == ["Due today"]

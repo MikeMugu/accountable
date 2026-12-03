@@ -2,7 +2,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 
 import type { OrganizationRow } from "../../api/types";
-import { type OrganizationForm as Values, organizationSchema, toOrganizationPayload } from "../../lib/validation";
+import {
+  type OrganizationForm as Values,
+  organizationSchema,
+  toOrganizationPayload,
+} from "../../lib/validation";
 import { Dialog } from "../../ui/Dialog";
 import { TextAreaField, TextField } from "../../ui/form/fields";
 import { RecordForm } from "../../ui/form/RecordForm";
@@ -17,13 +21,23 @@ type Props = {
 
 export function OrganizationFormDialog({ open, onOpenChange, organization }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={organization ? "Edit organization" : "Add organization"}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? "Edit organization" : "Add organization"}
+    >
       <Body organization={organization} onDone={() => onOpenChange(false)} />
     </Dialog>
   );
 }
 
-function Body({ organization, onDone }: { organization?: Props["organization"]; onDone: () => void }) {
+function Body({
+  organization,
+  onDone,
+}: {
+  organization?: Props["organization"];
+  onDone: () => void;
+}) {
   const save = useSaveOrganization();
   const toast = useToast();
   const form = useForm<Values>({
@@ -38,6 +52,7 @@ function Body({ organization, onDone }: { organization?: Props["organization"]; 
   return (
     <RecordForm
       form={form}
+      initialFocus="name"
       onCancel={onDone}
       onSubmit={async (values) => {
         await save.mutateAsync({ id: organization?.id, payload: toOrganizationPayload(values) });
@@ -46,7 +61,7 @@ function Body({ organization, onDone }: { organization?: Props["organization"]; 
       }}
     >
       <div className="form-grid">
-        <TextField name="name" label="Name" className="span-2" autoFocus />
+        <TextField name="name" label="Name" className="span-2" />
         <TextField name="website" label="Website" optional placeholder="example.com" />
         <TextField name="industry" label="Industry" optional />
         <TextAreaField name="notes" label="Notes" optional className="span-2" />

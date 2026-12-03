@@ -15,7 +15,8 @@ export function mockApi(routes: Record<string, Handler | unknown>) {
     if (route === undefined) {
       return new Response(JSON.stringify({ detail: "not mocked" }), { status: 404 });
     }
-    const reply: Reply = typeof route === "function" ? await (route as Handler)(body) : { body: route };
+    const reply: Reply =
+      typeof route === "function" ? await (route as Handler)(body) : { body: route };
     const status = reply.status ?? 200;
     return new Response(status === 204 ? null : JSON.stringify(reply.body ?? null), {
       status,

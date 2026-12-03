@@ -6,10 +6,11 @@ Run `python -m backend.app.seed --reset` (or `npm run seed`) to wipe the databas
 import argparse
 import random
 from datetime import date, timedelta
-from typing import Any
+from typing import Any, Final, Literal
 
 from sqlalchemy import Connection, Engine, insert, update
 
+from .services.common import insert_row
 from .stages import DEFAULT_PROBABILITY, OPEN_STAGES, STAGES, order
 from .tables import activities, contacts, deals, events, organizations
 
@@ -42,26 +43,67 @@ ORG_NOTES = [
 ]
 
 CONTACT_NAMES = [
-    "Avery Brooks", "Jordan Ellis", "Priya Raman", "Marcus Chen", "Sofia Alvarez",
-    "Liam O'Connor", "Hannah Weiss", "Daniel Okafor", "Grace Kim", "Mateo Rossi",
-    "Chloe Dubois", "Ethan Park", "Amara Nwosu", "Lucas Novak", "Isabel Moreno",
-    "Noah Fischer", "Maya Patel", "Oliver Grant", "Zara Hussain", "Samuel Reyes",
-    "Leah Cohen", "Owen Murphy", "Nina Petrova", "Caleb Wright", "Elena Garcia",
-    "Ryan Tanaka", "Freya Larsen", "Isaac Mensah", "Ruby Sinclair", "Hugo Laurent",
-    "Aisha Bello", "Felix Hartmann", "Clara Jensen", "Victor Lima", "Tessa Morgan",
-    "Adrian Cole", "Ivy Thompson", "Rafael Duarte", "Mila Kowalski", "Theo Bennett",
+    "Avery Brooks",
+    "Jordan Ellis",
+    "Priya Raman",
+    "Marcus Chen",
+    "Sofia Alvarez",
+    "Liam O'Connor",
+    "Hannah Weiss",
+    "Daniel Okafor",
+    "Grace Kim",
+    "Mateo Rossi",
+    "Chloe Dubois",
+    "Ethan Park",
+    "Amara Nwosu",
+    "Lucas Novak",
+    "Isabel Moreno",
+    "Noah Fischer",
+    "Maya Patel",
+    "Oliver Grant",
+    "Zara Hussain",
+    "Samuel Reyes",
+    "Leah Cohen",
+    "Owen Murphy",
+    "Nina Petrova",
+    "Caleb Wright",
+    "Elena Garcia",
+    "Ryan Tanaka",
+    "Freya Larsen",
+    "Isaac Mensah",
+    "Ruby Sinclair",
+    "Hugo Laurent",
+    "Aisha Bello",
+    "Felix Hartmann",
+    "Clara Jensen",
+    "Victor Lima",
+    "Tessa Morgan",
+    "Adrian Cole",
+    "Ivy Thompson",
+    "Rafael Duarte",
+    "Mila Kowalski",
+    "Theo Bennett",
 ]
 
 JOB_TITLES = [
-    "Head of Operations", "Chief Financial Officer", "IT Director", "Procurement Manager",
-    "Managing Partner", "Office Manager", "VP Sales", "Operations Lead", "CEO",
-    "Project Manager", "Head of Finance", "Practice Manager",
+    "Head of Operations",
+    "Chief Financial Officer",
+    "IT Director",
+    "Procurement Manager",
+    "Managing Partner",
+    "Office Manager",
+    "VP Sales",
+    "Operations Lead",
+    "CEO",
+    "Project Manager",
+    "Head of Finance",
+    "Practice Manager",
 ]
 
-LAST_MONTH = "last_month"
+LAST_MONTH: Final = "last_month"
 
 # (name, organization index or None, stage, value, close date offset in days, furthest stage for lost deals)
-DEALS: list[tuple[str, int | None, str, int, int | str, str | None]] = [
+DEALS: list[tuple[str, int | None, str, int, int | Literal["last_month"], str | None]] = [
     ("Fleet tracking pilot", 0, "new", 18000, 60, None),
     ("Website refresh", 6, "new", 9500, 75, None),
     ("Annual support plan", 10, "new", 12000, 90, None),
@@ -97,13 +139,35 @@ DEALS: list[tuple[str, int | None, str, int, int | str, str | None]] = [
 # Hand-set probabilities, to show they are kept (R-STG-2).
 PROBABILITY_OVERRIDES = {"Route optimisation": 70, "ERP integration": 35}
 
-TOPICS = ["pricing", "the rollout plan", "contract terms", "next quarter's budget", "a product demo",
-          "the security review", "onboarding", "renewal options", "the implementation timeline"]
-CALLS = ["Call with {first} about {topic}", "Discovery call with {first}", "Check-in call with {first} on {topic}"]
-EMAILS = ["Sent {first} a proposal draft", "Emailed {first} about {topic}", "Sent case studies to {first}",
-          "Followed up with {first} on {topic}"]
-NOTES = ["{first} asked for a revised quote", "Met {first} at the trade show", "{first} wants to loop in finance",
-         "Notes from the meeting with {first} on {topic}", "{first} is comparing us with two other vendors"]
+TOPICS = [
+    "pricing",
+    "the rollout plan",
+    "contract terms",
+    "next quarter's budget",
+    "a product demo",
+    "the security review",
+    "onboarding",
+    "renewal options",
+    "the implementation timeline",
+]
+CALLS = [
+    "Call with {first} about {topic}",
+    "Discovery call with {first}",
+    "Check-in call with {first} on {topic}",
+]
+EMAILS = [
+    "Sent {first} a proposal draft",
+    "Emailed {first} about {topic}",
+    "Sent case studies to {first}",
+    "Followed up with {first} on {topic}",
+]
+NOTES = [
+    "{first} asked for a revised quote",
+    "Met {first} at the trade show",
+    "{first} wants to loop in finance",
+    "Notes from the meeting with {first} on {topic}",
+    "{first} is comparing us with two other vendors",
+]
 
 
 def _stamp(day: date, rng: random.Random) -> str:
@@ -123,12 +187,17 @@ def seed(conn: Connection, today: date) -> None:
     org_ids = []
     for i, (name, website, industry) in enumerate(ORGANIZATIONS):
         org_ids.append(
-            conn.execute(
-                insert(organizations).values(
-                    name=name, website=f"https://{website}", industry=industry,
-                    notes=ORG_NOTES[i % len(ORG_NOTES)], **stamps,
-                )
-            ).inserted_primary_key[0]
+            insert_row(
+                conn,
+                organizations,
+                {
+                    "name": name,
+                    "website": f"https://{website}",
+                    "industry": industry,
+                    "notes": ORG_NOTES[i % len(ORG_NOTES)],
+                    **stamps,
+                },
+            )
         )
 
     # 36 contacts spread over the organizations, 4 with none (R-SEED-6).
@@ -144,7 +213,7 @@ def seed(conn: Connection, today: date) -> None:
             "status": status,
             "organization_id": org_ids[org_index] if org_index is not None else None,
         }
-        values["id"] = conn.execute(insert(contacts).values(**values, **stamps)).inserted_primary_key[0]
+        values["id"] = insert_row(conn, contacts, {**values, **stamps})
         values["org_index"] = org_index
         contact_rows.append(values)
 
@@ -167,6 +236,8 @@ def seed(conn: Connection, today: date) -> None:
             start = close - timedelta(days=rng.randint(30, 90))
             end = close
             furthest = "negotiation" if stage == "won" else lost_furthest
+            if furthest is None:
+                raise ValueError(f"Lost deal {name!r} needs the furthest stage it reached")
             path = STAGES[: order(furthest) + 1] + [stage]
         values = {
             "name": name,
@@ -181,7 +252,7 @@ def seed(conn: Connection, today: date) -> None:
             "created_at": f"{start.isoformat()}T09:00:00Z",
             "updated_at": f"{end.isoformat()}T09:00:00Z",
         }
-        deal_id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+        deal_id = insert_row(conn, deals, values)
         deal_rows.append({**values, "id": deal_id, "start": start, "end": end, "contact": contact})
 
         # Stage-change entries that match the deal's history (R-SEED-3).
@@ -191,8 +262,12 @@ def seed(conn: Connection, today: date) -> None:
             day = start + timedelta(days=round(span * step / steps)) if step < steps else end
             conn.execute(
                 insert(events).values(
-                    kind="stage_changed", occurred_at=_stamp(day, rng), from_stage=path[step - 1],
-                    to_stage=path[step], deal_id=deal_id, **stamps,
+                    kind="stage_changed",
+                    occurred_at=_stamp(day, rng),
+                    from_stage=path[step - 1],
+                    to_stage=path[step],
+                    deal_id=deal_id,
+                    **stamps,
                 )
             )
 
@@ -200,18 +275,33 @@ def seed(conn: Connection, today: date) -> None:
         if stage == "won" and contact["status"] != "customer":
             conn.execute(
                 insert(events).values(
-                    kind="became_customer", occurred_at=_stamp(end, rng), previous_status=contact["status"],
-                    contact_id=contact["id"], deal_id=deal_id, **stamps,
+                    kind="became_customer",
+                    occurred_at=_stamp(end, rng),
+                    previous_status=contact["status"],
+                    contact_id=contact["id"],
+                    deal_id=deal_id,
+                    **stamps,
                 )
             )
-            conn.execute(update(contacts).where(contacts.c.id == contact["id"]).values(status="customer"))
+            # Passing updated_at keeps the table's "now" default out of the data (R-SEED-5).
+            conn.execute(
+                update(contacts)
+                .where(contacts.c.id == contact["id"])
+                .values(status="customer", updated_at=stamps["updated_at"])
+            )
             contact["status"] = "customer"
 
     # Positions: each column ordered by close date.
     for stage in STAGES:
-        in_stage = sorted((d for d in deal_rows if d["stage"] == stage), key=lambda d: (d["close_date"], d["id"]))
+        in_stage = sorted(
+            (d for d in deal_rows if d["stage"] == stage), key=lambda d: (d["close_date"], d["id"])
+        )
         for position, deal in enumerate(in_stage):
-            conn.execute(update(deals).where(deals.c.id == deal["id"]).values(position=position))
+            conn.execute(
+                update(deals)
+                .where(deals.c.id == deal["id"])
+                .values(position=position, updated_at=deal["updated_at"])
+            )
 
     _seed_activities(conn, today, rng, deal_rows, contact_rows, stamps)
 
@@ -248,13 +338,14 @@ def _seed_activities(
 
         if follow_up is not None:
             latest = min(latest, follow_up - timedelta(days=1))
-        if latest < earliest:
-            earliest = latest
+        earliest = min(earliest, latest)
         day = earliest + timedelta(days=rng.randint(0, (latest - earliest).days))
         if recent:
             day = today - timedelta(days=rng.randint(0, 2))
 
-        person = (contact or (deal["contact"] if deal else None) or rng.choice(contact_rows))["name"].split(" ")[0]
+        person = (contact or (deal["contact"] if deal else None) or rng.choice(contact_rows))[
+            "name"
+        ].split(" ")[0]
         kind = rng.choice(["note", "call", "email"])
         template = rng.choice({"note": NOTES, "call": CALLS, "email": EMAILS}[kind])
         conn.execute(

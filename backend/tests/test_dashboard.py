@@ -21,12 +21,22 @@ def data(client):
     f.deal(client, name="Won 11 months ago", value=1000, stage="won", close_date="2025-12-01")
     f.deal(client, name="Won 12 months ago", value=9999, stage="won", close_date="2025-11-30")
     f.deal(client, name="Lost in October", value=3000, stage="lost", close_date="2026-10-02")
-    f.activity(client, contact_id=contact["id"], description="Overdue old", follow_up_date="2026-11-01")
-    f.activity(client, contact_id=contact["id"], description="Overdue new", follow_up_date="2026-11-29")
+    f.activity(
+        client, contact_id=contact["id"], description="Overdue old", follow_up_date="2026-11-01"
+    )
+    f.activity(
+        client, contact_id=contact["id"], description="Overdue new", follow_up_date="2026-11-29"
+    )
     f.activity(client, contact_id=contact["id"], description="Today", follow_up_date="2026-11-30")
-    f.activity(client, contact_id=contact["id"], description="In 7 days", follow_up_date="2026-12-07")
-    f.activity(client, contact_id=contact["id"], description="In 8 days", follow_up_date="2026-12-08")
-    f.activity(client, contact_id=contact["id"], description="Done", follow_up_date="2026-11-02", done=True)
+    f.activity(
+        client, contact_id=contact["id"], description="In 7 days", follow_up_date="2026-12-07"
+    )
+    f.activity(
+        client, contact_id=contact["id"], description="In 8 days", follow_up_date="2026-12-08"
+    )
+    f.activity(
+        client, contact_id=contact["id"], description="Done", follow_up_date="2026-11-02", done=True
+    )
     return client.get("/api/dashboard").json()
 
 
@@ -48,11 +58,28 @@ def test_r_dash_2_3_8_twelve_months_by_close_date(data):
     assert [m["month"] for m in months] == last_months(date(2026, 11, 30))
     assert months[0]["month"] == "2025-12" and months[-1]["month"] == "2026-11"
     by_month = {m["month"]: m for m in months}
-    assert by_month["2026-11"] == {"month": "2026-11", "won_value": 45000, "won_count": 2, "lost_count": 0}
-    assert by_month["2026-10"] == {"month": "2026-10", "won_value": 7000, "won_count": 1, "lost_count": 1}
+    assert by_month["2026-11"] == {
+        "month": "2026-11",
+        "won_value": 45000,
+        "won_count": 2,
+        "lost_count": 0,
+    }
+    assert by_month["2026-10"] == {
+        "month": "2026-10",
+        "won_value": 7000,
+        "won_count": 1,
+        "lost_count": 1,
+    }
     assert by_month["2025-12"]["won_value"] == 1000
-    assert by_month["2026-05"] == {"month": "2026-05", "won_value": 0, "won_count": 0, "lost_count": 0}
-    assert sum(m["won_value"] for m in months) == 53000  # the November 2025 win is outside the range
+    assert by_month["2026-05"] == {
+        "month": "2026-05",
+        "won_value": 0,
+        "won_count": 0,
+        "lost_count": 0,
+    }
+    assert (
+        sum(m["won_value"] for m in months) == 53000
+    )  # the November 2025 win is outside the range
 
 
 def test_last_months_crosses_the_year():
@@ -94,7 +121,12 @@ def test_r_dash_6_follow_ups(data):
 def test_r_dash_7_recent_activity_is_ten_newest(client):
     contact = f.contact(client)
     for day in range(1, 13):
-        f.activity(client, contact_id=contact["id"], description=f"Day {day}", occurred_at=f"2026-11-{day:02d}T10:00:00Z")
+        f.activity(
+            client,
+            contact_id=contact["id"],
+            description=f"Day {day}",
+            occurred_at=f"2026-11-{day:02d}T10:00:00Z",
+        )
     deal = f.deal(client)
     f.move(client, deal["id"], "qualified")
     recent = client.get("/api/dashboard").json()["recent"]

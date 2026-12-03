@@ -18,13 +18,24 @@ export function TodayPanel({ overdue, upcoming }: { overdue: FollowUp[]; upcomin
       <div className="d">{format(now, "EEEE, MMM d")}</div>
       <div className="dw">Your follow-ups</div>
       <h3>
-        Overdue <span className="n red" data-testid="overdue-count">{overdue.length}</span>
+        Overdue{" "}
+        <span className="n red" data-testid="overdue-count">
+          {overdue.length}
+        </span>
       </h3>
-      {overdue.length ? overdue.map((f) => <Task key={f.id} item={f} over />) : <p className="none">Nothing overdue.</p>}
+      {overdue.length ? (
+        overdue.map((f) => <Task key={f.id} item={f} over />)
+      ) : (
+        <p className="none">Nothing overdue.</p>
+      )}
       <h3>
         Next 7 days <span className="n grey">{upcoming.length}</span>
       </h3>
-      {upcoming.length ? upcoming.map((f) => <Task key={f.id} item={f} />) : <p className="none">Nothing due this week.</p>}
+      {upcoming.length ? (
+        upcoming.map((f) => <Task key={f.id} item={f} />)
+      ) : (
+        <p className="none">Nothing due this week.</p>
+      )}
       <button type="button" className="btn btn-quiet log" onClick={() => setLogging(true)}>
         <Plus size={15} aria-hidden />
         Log activity
@@ -37,7 +48,11 @@ export function TodayPanel({ overdue, upcoming }: { overdue: FollowUp[]; upcomin
 function Task({ item, over = false }: { item: FollowUp; over?: boolean }) {
   const setDone = useSetDone();
   const [checked, setChecked] = useState(false);
-  const link = item.deal ? { to: `/deals/${item.deal.id}`, name: item.deal.name } : item.contact ? { to: `/contacts/${item.contact.id}`, name: item.contact.name } : null;
+  const link = item.deal
+    ? { to: `/deals/${item.deal.id}`, name: item.deal.name }
+    : item.contact
+      ? { to: `/contacts/${item.contact.id}`, name: item.contact.name }
+      : null;
   const when = dueLabel(item.follow_up_date, todayIso());
   return (
     <div className={`task${over ? " over" : ""}`} data-testid="follow-up">

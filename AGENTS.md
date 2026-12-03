@@ -32,3 +32,16 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run test:e2e`: Playwright only (`npx playwright test e2e/pipeline.spec.ts` for one file)
 
 The tests use their own databases and ports (8001, 5174), so they never touch the dev data and can run beside `npm run dev`.
+
+## Checks
+
+`npm run check` must pass before you say a piece of work is done. It runs every check, one after another, and exits non-zero if any fails:
+
+- Prettier and ESLint for the frontend (TypeScript, React Hooks and accessibility rules)
+- ruff format and ruff check for the backend
+- Cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`)
+- tsc for the frontend and ty for the backend
+- gitleaks over the git history and the files on disk (the git-ignored `.env` is allowed)
+- `npm test`, with Vitest and pytest each needing at least 80% coverage
+
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Never weaken a rule to make a check pass: no disable comments, ignores or lowered thresholds. Ask first if a rule doesn't suit the code.

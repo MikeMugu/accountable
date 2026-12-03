@@ -42,7 +42,9 @@ export function Timeline({ owner, defaults }: Props) {
       {isLoading || !data ? (
         <Loading />
       ) : data.length === 0 ? (
-        <EmptyState title="Nothing yet">Log a call, an email or a note to start the timeline.</EmptyState>
+        <EmptyState title="Nothing yet">
+          Log a call, an email or a note to start the timeline.
+        </EmptyState>
       ) : (
         <ol className="timeline" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {data.map((entry) => (
@@ -57,7 +59,11 @@ export function Timeline({ owner, defaults }: Props) {
         </ol>
       )}
       <ActivityFormDialog open={logging} onOpenChange={setLogging} defaults={defaults} />
-      <ActivityFormDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activityId={editing} />
+      <ActivityFormDialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        activityId={editing}
+      />
       {deleting ? (
         <ConfirmDelete
           open
@@ -76,7 +82,17 @@ export function Timeline({ owner, defaults }: Props) {
   );
 }
 
-function TimelineItem({ entry, owner, onEdit, onDelete }: { entry: TimelineEntry; owner: TimelineOwner; onEdit: () => void; onDelete: () => void }) {
+function TimelineItem({
+  entry,
+  owner,
+  onEdit,
+  onDelete,
+}: {
+  entry: TimelineEntry;
+  owner: TimelineOwner;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   const isActivity = entry.kind === "activity";
   const setDone = useSetDone();
   const today = todayIso();
@@ -97,8 +113,12 @@ function TimelineItem({ entry, owner, onEdit, onDelete }: { entry: TimelineEntry
           <span className="num" title={formatDateTime(entry.occurred_at)}>
             {relativeTime(entry.occurred_at)}
           </span>
-          {entry.contact && owner.kind !== "contacts" ? <Link to={`/contacts/${entry.contact.id}`}>{entry.contact.name}</Link> : null}
-          {entry.deal && owner.kind !== "deals" ? <Link to={`/deals/${entry.deal.id}`}>{entry.deal.name}</Link> : null}
+          {entry.contact && owner.kind !== "contacts" ? (
+            <Link to={`/contacts/${entry.contact.id}`}>{entry.contact.name}</Link>
+          ) : null}
+          {entry.deal && owner.kind !== "deals" ? (
+            <Link to={`/deals/${entry.deal.id}`}>{entry.deal.name}</Link>
+          ) : null}
           {entry.follow_up_date ? (
             <>
               <span className={`chip ${state ?? ""}`}>
@@ -123,10 +143,20 @@ function TimelineItem({ entry, owner, onEdit, onDelete }: { entry: TimelineEntry
       </div>
       {isActivity ? (
         <div className="tl-actions">
-          <button type="button" className="icon-btn" aria-label={`Edit activity: ${entry.text}`} onClick={onEdit}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Edit activity: ${entry.text}`}
+            onClick={onEdit}
+          >
             <Pencil size={15} />
           </button>
-          <button type="button" className="icon-btn danger" aria-label={`Delete activity: ${entry.text}`} onClick={onDelete}>
+          <button
+            type="button"
+            className="icon-btn danger"
+            aria-label={`Delete activity: ${entry.text}`}
+            onClick={onDelete}
+          >
             <Trash2 size={15} />
           </button>
         </div>

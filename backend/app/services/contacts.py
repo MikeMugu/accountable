@@ -3,12 +3,12 @@
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, func, select, update
 
 from .. import schemas
 from ..tables import activities, contacts, deals, organizations
 from . import deals as deals_service
-from .common import count, ensure_exists, get_row, ref
+from .common import count, ensure_exists, get_row, insert_row, ref
 
 
 def list_all(
@@ -34,18 +34,24 @@ def get(conn: Connection, contact_id: int, today: date) -> dict[str, Any]:
 
 def _check_links(conn: Connection, values: dict[str, Any]) -> None:
     ensure_exists(
-        conn, organizations, values.get("organization_id"), "organization_id", "Choose an existing organization"
+        conn,
+        organizations,
+        values.get("organization_id"),
+        "organization_id",
+        "Choose an existing organization",
     )
 
 
 def create(conn: Connection, data: schemas.ContactCreate, today: date) -> dict[str, Any]:
     values = data.model_dump()
     _check_links(conn, values)
-    contact_id = conn.execute(insert(contacts).values(**values)).inserted_primary_key[0]
+    contact_id = insert_row(conn, contacts, values)
     return get(conn, contact_id, today)
 
 
-def update_contact(conn: Connection, contact_id: int, data: schemas.ContactUpdate, today: date) -> dict[str, Any]:
+def update_contact(
+    conn: Connection, contact_id: int, data: schemas.ContactUpdate, today: date
+) -> dict[str, Any]:
     get_row(conn, contacts, contact_id, "Contact")
     changes = data.model_dump(exclude_unset=True)
     _check_links(conn, changes)

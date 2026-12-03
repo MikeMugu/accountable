@@ -22,7 +22,15 @@ export function ContactDetail() {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
-  if (isError) return <EmptyState title="Contact not found">It may have been deleted. <Link className="link" to="/contacts">Back to contacts</Link></EmptyState>;
+  if (isError)
+    return (
+      <EmptyState title="Contact not found">
+        It may have been deleted.{" "}
+        <Link className="link" to="/contacts">
+          Back to contacts
+        </Link>
+      </EmptyState>
+    );
   if (isLoading || !contact) return <Loading />;
 
   return (
@@ -31,7 +39,9 @@ export function ContactDetail() {
         title={contact.name}
         after={<StatusPill status={contact.status} />}
         sub={[contact.job_title, contact.organization?.name].filter(Boolean).join(", ") || " "}
-        actions={<RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        actions={
+          <RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />
+        }
       />
       <div className="record">
         <div className="stack-col">
@@ -53,7 +63,15 @@ export function ContactDetail() {
               <dt>Job title</dt>
               <dd>{contact.job_title ?? <Empty />}</dd>
               <dt>Email</dt>
-              <dd>{contact.email ? <a className="link" href={`mailto:${contact.email}`}>{contact.email}</a> : <Empty />}</dd>
+              <dd>
+                {contact.email ? (
+                  <a className="link" href={`mailto:${contact.email}`}>
+                    {contact.email}
+                  </a>
+                ) : (
+                  <Empty />
+                )}
+              </dd>
               <dt>Phone</dt>
               <dd className="num">{contact.phone ?? <Empty />}</dd>
               <dt>Status</dt>
@@ -83,7 +101,10 @@ export function ContactDetail() {
             )}
           </section>
         </div>
-        <Timeline owner={{ kind: "contacts", id: contact.id }} defaults={{ contact_id: contact.id }} />
+        <Timeline
+          owner={{ kind: "contacts", id: contact.id }}
+          defaults={{ contact_id: contact.id }}
+        />
       </div>
       <ContactFormDialog open={dialog === "edit"} onOpenChange={close} contact={contact} />
       {dialog === "delete" ? (

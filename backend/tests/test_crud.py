@@ -3,7 +3,9 @@ import pytest
 from . import factories as f
 
 
-@pytest.mark.parametrize("path", ["/api/organizations/999", "/api/contacts/999", "/api/deals/999", "/api/activities/999"])
+@pytest.mark.parametrize(
+    "path", ["/api/organizations/999", "/api/contacts/999", "/api/deals/999", "/api/activities/999"]
+)
 def test_missing_records_are_404(client, path):
     assert client.get(path).status_code == 404
     assert client.delete(path).status_code == 404
@@ -57,11 +59,20 @@ def test_r_page_2_contact_detail(client):
 def test_deal_crud_and_list_fields(client, clock):
     org = f.org(client)
     contact = f.contact(client)
-    late = f.deal(client, name="Late", organization_id=org["id"], contact_id=contact["id"], close_date="2026-11-29")
+    late = f.deal(
+        client,
+        name="Late",
+        organization_id=org["id"],
+        contact_id=contact["id"],
+        close_date="2026-11-29",
+    )
     f.deal(client, name="On time", close_date="2026-11-30")
     rows = {r["name"]: r for r in client.get("/api/deals").json()}
     assert rows["Late"]["is_late"] and not rows["On time"]["is_late"]
-    assert rows["Late"]["organization_name"] == "Acme" and rows["Late"]["contact_name"] == "Ada Lovelace"
+    assert (
+        rows["Late"]["organization_name"] == "Acme"
+        and rows["Late"]["contact_name"] == "Ada Lovelace"
+    )
     detail = client.get(f"/api/deals/{late['id']}").json()
     assert detail["organization"]["id"] == org["id"] and detail["contact"]["id"] == contact["id"]
     assert f.patch(client, f"/api/deals/{late['id']}", value=123)["value"] == 123

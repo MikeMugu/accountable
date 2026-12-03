@@ -10,6 +10,7 @@ uv sync
 npm run dev      # backend on :8000 and frontend on :5173; open http://localhost:5173
 npm run seed     # reset the database to the sample data
 npm test         # Vitest, then pytest, then Playwright (needs Google Chrome installed)
+npm run check    # formatting, lint, types, secrets and all tests (needs gitleaks installed)
 npm run gen:api  # after changing the API: regenerate the frontend's API types
 ```
 
@@ -27,6 +28,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - **End to end**: 41 Playwright tests in Chrome. Each test reseeds the database first, and fails on any console error, page error or request that leaves the machine.
 - **Polish** (step 13): the dashboard and pipeline were compared side by side with the mockup screenshots at 1440px, and every screen was checked at 1024px with no sideways scrolling.
 - **Docs reorganized** for future changes: `docs/spec.md` now describes the whole product as it stands, with the problem statement and the decisions below folded in. Each change gets a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`.
+- **Checks**: `npm run check` runs Prettier and ESLint (TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity limit of 15 per function, tsc and ty, gitleaks, and `npm test` with at least 80% unit test coverage. `npm run check:quick` skips the end-to-end tests and `npm run format` fixes formatting. To pass them without weakening any rule: about 160 Vitest tests were added (frontend coverage went from 45% to over 96%), the deal and activity forms were split into smaller parts, forms focus their first field through `RecordForm`'s `initialFocus` instead of `autoFocus`, and the backend's type errors were fixed.
 
 ## Decisions made while building
 
@@ -41,6 +43,10 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - `npm test` runs Vitest, pytest and Playwright one after another and always runs all three, so one failing runner doesn't hide another's results. It exits non-zero if any fail. The end-to-end Vite server starts with `--bypass-lock` so it can run beside `npm run dev`.
 - Playwright keeps traces and screenshots on failure but not video, which would need an extra ffmpeg download.
 - The backend runs as `python -m uvicorn` because Windows Application Control on this machine blocks the `uvicorn.exe` launcher.
+- TanStack Table moved from v8 to v9: React's lint rules mark v8's `useReactTable` as incompatible with the React Compiler. The table's features and sort functions are set up in `frontend/src/ui/tableFeatures.ts`.
+- ESLint stays on version 9 because eslint-plugin-jsx-a11y doesn't support 10 yet.
+- gitleaks scans both the git history and the files on disk. `.gitleaks.toml` allows the git-ignored `.env` and installed or generated folders. gitleaks is installed separately (for example `winget install Gitleaks.Gitleaks` or `brew install gitleaks`).
+- Coverage leaves out tests, test helpers, generated types and `main.tsx`, which only mounts the app.
 
 ## Next
 

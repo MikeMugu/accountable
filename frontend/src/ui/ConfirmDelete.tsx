@@ -19,7 +19,15 @@ type Props = {
 };
 
 /** Asks before deleting and says what happens to the linked records (R-DEL-1). */
-export function ConfirmDelete({ open, onOpenChange, title, name, previewPath, describe, onConfirm }: Props) {
+export function ConfirmDelete({
+  open,
+  onOpenChange,
+  title,
+  name,
+  previewPath,
+  describe,
+  onConfirm,
+}: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const preview = useQuery({
@@ -55,7 +63,11 @@ export function ConfirmDelete({ open, onOpenChange, title, name, previewPath, de
     >
       <p className="d-desc">
         <strong>{name}</strong> will be deleted.{" "}
-        {preview.data ? describe(preview.data) : preview.isError ? "" : "Checking linked records..."}
+        {preview.data
+          ? describe(preview.data)
+          : preview.isError
+            ? ""
+            : "Checking linked records..."}
       </p>
       {error ? (
         <p className="d-error" role="alert">
@@ -66,7 +78,12 @@ export function ConfirmDelete({ open, onOpenChange, title, name, previewPath, de
         <button type="button" className="btn btn-quiet" onClick={() => onOpenChange(false)}>
           Cancel
         </button>
-        <button type="button" className="btn btn-danger" onClick={confirm} disabled={busy || preview.isLoading}>
+        <button
+          type="button"
+          className="btn btn-danger"
+          onClick={confirm}
+          disabled={busy || preview.isLoading}
+        >
           Delete
         </button>
       </div>

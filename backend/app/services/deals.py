@@ -8,7 +8,7 @@ from sqlalchemy import Connection, Select, and_, delete, func, insert, or_, sele
 from .. import schemas
 from ..stages import CLOSED_STAGES, DEFAULT_PROBABILITY, is_late, next_furthest
 from ..tables import activities, contacts, deals, events, now_iso, organizations
-from .common import count, ensure_exists, get_row, ref
+from .common import count, ensure_exists, get_row, insert_row, ref
 
 CLOSED_WINDOW_DAYS = 90
 
@@ -43,9 +43,13 @@ def to_row(row: Any, today: date) -> dict[str, Any]:
     return data
 
 
-def list_rows(conn: Connection, today: date, *where: Any, order_by: Any = None) -> list[dict[str, Any]]:
-    query = row_select().where(*where).order_by(
-        *(order_by if order_by is not None else [func.lower(deals.c.name), deals.c.id])
+def list_rows(
+    conn: Connection, today: date, *where: Any, order_by: Any = None
+) -> list[dict[str, Any]]:
+    query = (
+        row_select()
+        .where(*where)
+        .order_by(*(order_by if order_by is not None else [func.lower(deals.c.name), deals.c.id]))
     )
     return [to_row(r, today) for r in conn.execute(query).mappings()]
 
@@ -63,8 +67,16 @@ def get(conn: Connection, deal_id: int, today: date) -> dict[str, Any]:
 
 
 def _check_links(conn: Connection, values: dict[str, Any]) -> None:
-    ensure_exists(conn, organizations, values.get("organization_id"), "organization_id", "Choose an existing organization")
-    ensure_exists(conn, contacts, values.get("contact_id"), "contact_id", "Choose an existing contact")
+    ensure_exists(
+        conn,
+        organizations,
+        values.get("organization_id"),
+        "organization_id",
+        "Choose an existing organization",
+    )
+    ensure_exists(
+        conn, contacts, values.get("contact_id"), "contact_id", "Choose an existing contact"
+    )
 
 
 def _close_date_on_close(stage: str, close_date: str | None, today: date) -> str | None:
@@ -101,13 +113,15 @@ def create(conn: Connection, data: schemas.DealCreate, today: date) -> dict[str,
     values["furthest_stage"] = next_furthest("new", stage)
     _make_room_at_top(conn, stage)
     values["position"] = 0
-    deal_id = conn.execute(insert(deals).values(**values)).inserted_primary_key[0]
+    deal_id = insert_row(conn, deals, values)
     if stage == "won":
         _promote_contact(conn, deal_id, values["contact_id"])
     return get(conn, deal_id, today)
 
 
-def update_deal(conn: Connection, deal_id: int, data: schemas.DealUpdate, today: date) -> dict[str, Any]:
+def update_deal(
+    conn: Connection, deal_id: int, data: schemas.DealUpdate, today: date
+) -> dict[str, Any]:
     before = get_row(conn, deals, deal_id, "Deal")
     changes = data.model_dump(exclude_unset=True)
     _check_links(conn, changes)
@@ -140,7 +154,9 @@ def move(conn: Connection, deal_id: int, stage: str, position: int, today: date)
     in_column = select(deals.c.id).where(deals.c.stage == stage, deals.c.id != deal_id)
     order = (deals.c.position, deals.c.id)
     shown = list(conn.execute(in_column.where(visible_on_board(today)).order_by(*order)).scalars())
-    hidden = list(conn.execute(in_column.where(~visible_on_board(today)).order_by(*order)).scalars())
+    hidden = list(
+        conn.execute(in_column.where(~visible_on_board(today)).order_by(*order)).scalars()
+    )
     shown.insert(min(position, len(shown)), deal_id)
 
     if stage != old_stage:
@@ -159,7 +175,11 @@ def _after_stage_change(conn: Connection, deal_id: int, old: str, new: str, toda
     deal = get_row(conn, deals, deal_id, "Deal")
     conn.execute(
         insert(events).values(
-            kind="stage_changed", occurred_at=now_iso(), from_stage=old, to_stage=new, deal_id=deal_id
+            kind="stage_changed",
+            occurred_at=now_iso(),
+            from_stage=old,
+            to_stage=new,
+            deal_id=deal_id,
         )
     )
     conn.execute(
@@ -218,7 +238,9 @@ def _revert_contact(conn: Connection, deal_id: int, contact_id: int | None) -> N
     contact = get_row(conn, contacts, contact_id, "Contact")
     if contact["status"] != "customer":
         return
-    other_wins = count(conn, deals, deals.c.contact_id == contact_id, deals.c.stage == "won", deals.c.id != deal_id)
+    other_wins = count(
+        conn, deals, deals.c.contact_id == contact_id, deals.c.stage == "won", deals.c.id != deal_id
+    )
     if other_wins:
         return
     conn.execute(

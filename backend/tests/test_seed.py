@@ -10,7 +10,13 @@ from backend.app.seed import reset_and_seed
 from backend.app.stages import is_late, order
 from backend.app.tables import activities, contacts, deals, events, organizations
 
-DATES = [date(2026, 11, 30), date(2026, 3, 1), date(2026, 1, 31), date(2026, 12, 31), date(2027, 2, 28)]
+DATES = [
+    date(2026, 11, 30),
+    date(2026, 3, 1),
+    date(2026, 1, 31),
+    date(2026, 12, 31),
+    date(2027, 2, 28),
+]
 
 
 def load(engine, today):
@@ -19,8 +25,11 @@ def load(engine, today):
         return {
             name: [dict(r) for r in conn.execute(select(table).order_by(table.c.id)).mappings()]
             for name, table in [
-                ("organizations", organizations), ("contacts", contacts), ("deals", deals),
-                ("activities", activities), ("events", events),
+                ("organizations", organizations),
+                ("contacts", contacts),
+                ("deals", deals),
+                ("activities", activities),
+                ("events", events),
             ]
         }
 
@@ -42,10 +51,22 @@ def test_r_seed_1_counts(seeded):
 def test_r_seed_2_every_status_and_stage_and_late_deals(seeded):
     today, data = seeded
     assert {c["status"] for c in data["contacts"]} == {"lead", "qualified", "customer"}
-    assert {d["stage"] for d in data["deals"]} == {"new", "qualified", "proposal", "negotiation", "won", "lost"}
+    assert {d["stage"] for d in data["deals"]} == {
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    }
     late = [d for d in data["deals"] if is_late(d["stage"], d["close_date"], today)]
     assert 3 <= len(late) <= 4
-    future = [d for d in data["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation") and d["close_date"] > today.isoformat()]
+    future = [
+        d
+        for d in data["deals"]
+        if d["stage"] in ("new", "qualified", "proposal", "negotiation")
+        and d["close_date"] > today.isoformat()
+    ]
     assert len({d["close_date"][:7] for d in future}) >= 3
 
 
@@ -73,7 +94,11 @@ def test_r_seed_3_events_match_each_deal(seeded):
     _, data = seeded
     for deal in data["deals"]:
         chain = sorted(
-            (e for e in data["events"] if e["deal_id"] == deal["id"] and e["kind"] == "stage_changed"),
+            (
+                e
+                for e in data["events"]
+                if e["deal_id"] == deal["id"] and e["kind"] == "stage_changed"
+            ),
             key=lambda e: (e["occurred_at"], e["id"]),
         )
         stage = "new"
@@ -109,6 +134,14 @@ def test_r_seed_5_same_data_every_time(engine, tmp_path):
     other = make_engine(f"sqlite:///{(tmp_path / 'other.db').as_posix()}")
     assert load(engine, DATES[0]) == load(other, DATES[0])
     other.dispose()
+
+
+def test_r_seed_5_timestamps_follow_the_seed_date_not_the_clock(seeded):
+    today, data = seeded
+    for name, rows in data.items():
+        for row in rows:
+            assert row["created_at"][:10] <= today.isoformat(), (name, row["id"])
+            assert row["updated_at"][:10] <= today.isoformat(), (name, row["id"])
 
 
 def test_r_seed_6_some_records_without_an_organization(seeded):
