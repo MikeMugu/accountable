@@ -17,6 +17,7 @@ Also:
 
 - `docs/mockups/final-dashboard.html` and `final-pipeline.html` (with `.png` screenshots): the target look for the UI
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: the coding standards every change follows
 - `docs/STATUS.md`: what's done so far
 - `docs/review.md`: the review policy
 
