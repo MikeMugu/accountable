@@ -29,6 +29,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - **Polish** (step 13): the dashboard and pipeline were compared side by side with the mockup screenshots at 1440px, and every screen was checked at 1024px with no sideways scrolling.
 - **Docs reorganized** for future changes: `docs/spec.md` now describes the whole product as it stands, with the problem statement and the decisions below folded in. Each change gets a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`.
 - **Checks**: `npm run check` runs Prettier and ESLint (TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity limit of 15 per function, tsc and ty, gitleaks, and `npm test` with at least 80% unit test coverage. `npm run check:quick` skips the end-to-end tests and `npm run format` fixes formatting. To pass them without weakening any rule: about 160 Vitest tests were added (frontend coverage went from 45% to over 96%), the deal and activity forms were split into smaller parts, forms focus their first field through `RecordForm`'s `initialFocus` instead of `autoFocus`, and the backend's type errors were fixed.
+- **Hooks**: a lefthook pre-commit hook formats staged files, then runs lint, types and gitleaks. Claude Code runs `npm run check:quick` when it finishes a turn and gets one chance to fix a failure, and it can't edit `.env` files.
 
 ## Decisions made while building
 

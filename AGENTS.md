@@ -45,3 +45,8 @@ The tests use their own databases and ports (8001, 5174), so they never touch th
 - `npm test`, with Vitest and pytest each needing at least 80% coverage
 
 `npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Never weaken a rule to make a check pass: no disable comments, ignores or lowered thresholds. Ask first if a rule doesn't suit the code.
+
+## Hooks
+
+- **Git pre-commit** (lefthook, `lefthook.yml`, installed by `npm install`): formats the staged files, then runs lint, types and gitleaks on the staged changes. No tests, so it stays quick.
+- **Claude Code** (`.claude/settings.json`, scripts in `.claude/hooks/`): when a turn ends, `npm run check:quick` runs and any failure comes back to be fixed, once. Any edit to a `.env` file is blocked (`.env.example` is allowed).
