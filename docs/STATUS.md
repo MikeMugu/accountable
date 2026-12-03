@@ -35,6 +35,8 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - Every screen refetches its data when it's shown, so figures always match the data (R-DASH-9).
 - On the pipeline, Left and Right arrows move a picked-up card to the next column and Up and Down move it within its column. Space picks up and drops a card, and Enter opens it.
 - The end-to-end tests reseed the database before every test, not just every file, so tests don't depend on each other.
+- The top bar was refined after the MVP for a more professional look: slimmer, a divider after the logo, a light tinted active item instead of a solid Midnight one, matching outline icons, and a quieter search field with a Ctrl K shortcut. Spec 2.6 is updated to match.
+- Page titles changed from 44px Instrument Serif to 28px semibold Instrument Sans, following the brand's rule that headings are sans and the serif is an accent. The dashboard greeting is now just "Good evening", without the Sea Green italic figure, which the "Won this month" tile already shows. Spec 2.6 is updated to match.
 - `npm test` runs Vitest, pytest and Playwright one after another and always runs all three, so one failing runner doesn't hide another's results. It exits non-zero if any fail. The end-to-end Vite server starts with `--bypass-lock` so it can run beside `npm run dev`.
 - Playwright keeps traces and screenshots on failure but not video, which would need an extra ffmpeg download.
 - The backend runs as `python -m uvicorn` because Windows Application Control on this machine blocks the `uvicorn.exe` launcher.

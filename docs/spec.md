@@ -372,15 +372,15 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
 - **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The built dashboard and pipeline should match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference.
-- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), the five nav items with icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item is filled Midnight with white text.
+- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), a thin divider, the five nav items with icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item has a light Midnight tint, Midnight text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
 - The content is at most 1440px wide, with 24px side padding.
-- Each page opens with a title in Instrument Serif at 44px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
+- Each page opens with a title in Instrument Sans, semibold, at 28px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
 - Spacing uses a 4px scale. Body text is 14px and table text is 14px with 44px rows.
 
 #### Type
 
 - Instrument Sans is used everywhere by default.
-- Instrument Serif is used only as an accent, for example the dashboard greeting ("Good morning. Here's your pipeline.") and empty states.
+- Instrument Serif is used only as an accent, for example the date on the dashboard's follow-ups panel, empty states and dialog titles.
 - JetBrains Mono, with tabular figures, is used for every amount, percentage, count and date in tables, cards and charts, so the digits line up.
 
 #### Money
@@ -395,7 +395,7 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 
 ### 2.7 Screens
 
-**Dashboard** (`docs/mockups/final-dashboard.png`). The title is a greeting for the time of day, followed by one fact in Sea Green italic, for example "Good morning. $54k won this month." Under it, the page has two columns.
+**Dashboard** (`docs/mockups/final-dashboard.png`). The title is a greeting for the time of day ("Good morning"), with the subtitle "Sales over the last 12 months, in US dollars." Under it, the page has two columns.
 
 - **Today**, a 360px column on the left that stays in view as the page scrolls:
   - today's date in Instrument Serif, with "Your follow-ups" under it;
@@ -424,14 +424,14 @@ The overdue count from R-DASH-1 appears as the badge on the Overdue group and in
 
 **Tables.** The page header has the title, a record count, a search field and the Add button. On Contacts, a segmented control for the status filter sits beside the search. The table is a white panel with a sticky header row, sortable headings that show an arrow, and a row highlight on hover. The edit and delete icon buttons show on hover and keyboard focus. Late deals show a Raspberry "Late" pill next to the close date, which is also shown in Raspberry text.
 
-**Record pages.** The serif title is the record name, and the header also has its pill (status or stage) and the Edit and Delete buttons. The page has two columns:
+**Record pages.** The title is the record name, and the header also has its pill (status or stage) and the Edit and Delete buttons. The page has two columns:
 
 - The left column, 4 of 12, holds a details panel and a linked records panel.
 - The right column, 8 of 12, holds the timeline with "Log activity" at the top.
 
 Each timeline entry has an icon (note, call, email or system), the description, the date and the linked records, plus a follow-up chip that shows the date, overdue in Raspberry, and a "Mark done" action. System entries are shown in a quieter muted style.
 
-**Pipeline** (`docs/mockups/final-pipeline.png`). Under the serif title is a summary panel. It shows the open pipeline and expected revenue as large mono figures, next to a stacked bar of the open stages, with each stage's name and value under its segment.
+**Pipeline** (`docs/mockups/final-pipeline.png`). Under the title is a summary panel. It shows the open pipeline and expected revenue as large mono figures, next to a stacked bar of the open stages, with each stage's name and value under its segment.
 
 The board has six columns.
 

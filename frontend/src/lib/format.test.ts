@@ -49,9 +49,9 @@ describe("dates", () => {
   });
 
   it("greets for the time of day", () => {
-    expect(greeting(new Date(2026, 10, 30, 9))).toBe("Good morning.");
-    expect(greeting(new Date(2026, 10, 30, 14))).toBe("Good afternoon.");
-    expect(greeting(new Date(2026, 10, 30, 19))).toBe("Good evening.");
+    expect(greeting(new Date(2026, 10, 30, 9))).toBe("Good morning");
+    expect(greeting(new Date(2026, 10, 30, 14))).toBe("Good afternoon");
+    expect(greeting(new Date(2026, 10, 30, 19))).toBe("Good evening");
   });
 });
 
