@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from backend.app.db import make_engine
-from backend.app.seed import reset_and_seed
+from backend.app.seed import reset_and_seed, start_of_day_utc
 from backend.app.stages import is_late, order
 from backend.app.tables import activities, contacts, deals, events, organizations
 
@@ -142,6 +142,16 @@ def test_r_seed_5_timestamps_follow_the_seed_date_not_the_clock(seeded):
         for row in rows:
             assert row["created_at"][:10] <= today.isoformat(), (name, row["id"])
             assert row["updated_at"][:10] <= today.isoformat(), (name, row["id"])
+
+
+def test_r_seed_5_nothing_is_later_than_the_start_of_the_seed_day(seeded):
+    # A seeded time later in the day could still be ahead of the clock, and would show as
+    # "just now" above what the user really did.
+    today, data = seeded
+    start = start_of_day_utc(today)
+    for name in ("activities", "events"):
+        for row in data[name]:
+            assert row["occurred_at"] <= start, (name, row["id"], row["occurred_at"])
 
 
 def test_r_seed_6_some_records_without_an_organization(seeded):

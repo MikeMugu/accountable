@@ -5,7 +5,7 @@ Run `python -m backend.app.seed --reset` (or `npm run seed`) to wipe the databas
 
 import argparse
 import random
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal
 
 from sqlalchemy import Connection, Engine, insert, update
@@ -170,8 +170,18 @@ NOTES = [
 ]
 
 
-def _stamp(day: date, rng: random.Random) -> str:
-    return f"{day.isoformat()}T{rng.randint(13, 21):02d}:{rng.randint(0, 59):02d}:00Z"
+def start_of_day_utc(day: date) -> str:
+    """The moment the server's local day begins, as a UTC timestamp."""
+    return datetime.combine(day, time()).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _stamp(day: date, today: date, rng: random.Random) -> str:
+    hour, minute = rng.randint(13, 21), rng.randint(0, 59)
+    if day < today:
+        return f"{day.isoformat()}T{hour:02d}:{minute:02d}:00Z"
+    # An afternoon time today could still be ahead of the clock, so today's entries take the
+    # start of the day. The random draws above still happen, so the rest of the data is unchanged.
+    return start_of_day_utc(day)
 
 
 def _email(name: str, domain: str | None) -> str:
@@ -263,7 +273,7 @@ def seed(conn: Connection, today: date) -> None:
             conn.execute(
                 insert(events).values(
                     kind="stage_changed",
-                    occurred_at=_stamp(day, rng),
+                    occurred_at=_stamp(day, today, rng),
                     from_stage=path[step - 1],
                     to_stage=path[step],
                     deal_id=deal_id,
@@ -276,7 +286,7 @@ def seed(conn: Connection, today: date) -> None:
             conn.execute(
                 insert(events).values(
                     kind="became_customer",
-                    occurred_at=_stamp(end, rng),
+                    occurred_at=_stamp(end, today, rng),
                     previous_status=contact["status"],
                     contact_id=contact["id"],
                     deal_id=deal_id,
@@ -341,7 +351,8 @@ def _seed_activities(
         earliest = min(earliest, latest)
         day = earliest + timedelta(days=rng.randint(0, (latest - earliest).days))
         if recent:
-            day = today - timedelta(days=rng.randint(0, 2))
+            # From yesterday back: a time today could still be ahead of the clock.
+            day = today - timedelta(days=rng.randint(1, 3))
 
         person = (contact or (deal["contact"] if deal else None) or rng.choice(contact_rows))[
             "name"
@@ -352,7 +363,7 @@ def _seed_activities(
             insert(activities).values(
                 type=kind,
                 description=template.format(first=person, topic=rng.choice(TOPICS)),
-                occurred_at=_stamp(day, rng),
+                occurred_at=_stamp(day, today, rng),
                 follow_up_date=follow_up.isoformat() if follow_up else None,
                 done=done,
                 contact_id=contact["id"] if contact else None,
