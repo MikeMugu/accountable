@@ -1,6 +1,32 @@
-# Spec: the Accountable MVP
+# Spec: Accountable
 
-This spec turns `docs/intent.md` into requirements and a design. Where the two disagree, `intent.md` wins and this file is fixed. The stack is in `docs/TECH_STACK.md`, and the look follows the `brand` skill.
+This spec describes Accountable as it stands today: what it does, how it is built and how it is tested. It is the authority on the product. Where the code and this file disagree, one of them is wrong and gets fixed.
+
+Each change to the product has its own folder, `docs/changes/<branch name>/`, with an `intent.md` (what the change is for) and a `plan.md` (how to build it). Those describe the change, not the product. When a change is done, this spec is updated so it describes the product with the change in it. The stack is in `docs/TECH_STACK.md`, and the look follows the `brand` skill.
+
+## 0. The product
+
+### 0.1 Problem
+
+A small business keeps track of its customers and sales in spreadsheets, inboxes and people's heads. Nobody can see at a glance which companies we deal with, who our contacts are, what's in the sales pipeline, what happened last with a customer or what needs doing next.
+
+### 0.2 What Accountable is
+
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one person, running on their own computer, like a private Salesforce that does the everyday CRM essentials really well. It feels sharp, modern and professional, and is a pleasure to use.
+
+It has five sections: the Dashboard (the landing page), Organizations, Contacts, Deals and the Pipeline board. It keeps four kinds of record: organizations, contacts, deals and activities.
+
+### 0.3 Users and systems
+
+- One salesperson, using Accountable on their own computer every day. The rest of the sales team joins later.
+- No other systems are involved.
+
+### 0.4 Constraints
+
+- The technology in `docs/TECH_STACK.md`.
+- It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
+- Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
+- One documented command resets the data to the sample data, to start again from scratch.
 
 ## 1. Requirements
 
@@ -23,6 +49,8 @@ Each requirement has an ID so that tests and `STATUS.md` can refer to it.
 | Contact | **name**, email, phone, job title, **status** (lead, qualified, customer) | belongs to at most one organization |
 | Deal | **name**, **stage**, **value** (USD), probability (0 to 100), close date | at most one organization and one main contact |
 | Activity | **type** (note, call, email), **description**, **occurred at**, follow-up date, done | at least one of a contact or a deal |
+
+A lead is a contact with the lead status, so there is no separate list of leads. An activity is something that happened, or needs to happen, with a contact or deal.
 
 - **R-REC-1** A form can't be saved if a required field is missing or a value is invalid. The form names each field that needs fixing, right next to that field.
 - **R-REC-2** If an email is given, it must look like `name@domain.tld`.
@@ -82,7 +110,7 @@ These defaults are deliberately cautious. Won and Lost keep 80% and 20% on purpo
 ### 1.7 Activities and timelines
 
 - **R-ACT-1** An activity can be logged from a contact's page or a deal's page. The form fills in that contact or deal and lets you also pick the other kind of record. On a deal's page the deal's main contact is suggested.
-- **R-ACT-2** A timeline lists the activities linked to the record and its system entries (stage changes, became a customer), newest first.
+- **R-ACT-2** A timeline lists the activities linked to the record and its system entries (stage changes, became a customer, no longer a customer), newest first.
 - **R-ACT-3** An activity linked to both a contact and a deal shows in both timelines.
 - **R-ACT-4** Activities can be edited and deleted from any timeline they appear in. System entries can't be edited or deleted.
 - **R-ACT-5** An activity with a follow-up date that isn't done is a **follow-up**. It can be marked done from the timeline or from the dashboard. A follow-up is **overdue** when its date is before today, and **upcoming** otherwise.
@@ -91,13 +119,13 @@ These defaults are deliberately cautious. Won and Lost keep 80% and 20% on purpo
 
 - **R-PIPE-1** The board has six columns, one per stage, in stage order, Won and Lost included. The Won and Lost columns show only the deals that closed in the last 90 days, by close date, and their headers say "Last 90 days". Older closed deals stay in the Deals table.
 - **R-PIPE-2** A card shows the deal's name, organization, value, probability and close date. Late deals are marked.
-- **R-PIPE-3** Dragging a card to another column changes the deal's stage, which triggers R-STG-1 to R-STG-5.
+- **R-PIPE-3** Dragging a card to another column changes the deal's stage, which triggers R-STG-1 to R-STG-5 and R-STG-7.
 - **R-PIPE-4** A card can be dropped at any place in any column, including higher or lower in its own column. It stays there after a refresh.
 - **R-PIPE-5** Each column header shows the number of deals, their total value and their expected revenue, counting only the deals shown in that column. The board header shows the total value and expected revenue of the open deals only.
 - **R-PIPE-6** All figures update as soon as a card is dropped, before the server answers. If the server rejects the move, the card goes back and a message says so.
 - **R-PIPE-7** Each column has an "Add deal" button that opens the deal form with the stage already set to that column.
 - **R-PIPE-8** Clicking a card, as opposed to dragging it, opens the deal's page.
-- **R-PIPE-9** Cards can also be moved with the keyboard, using the drag library's keyboard sensor.
+- **R-PIPE-9** Cards can also be moved with the keyboard, using the drag library's keyboard sensor. Space picks up and drops a card, Left and Right move it to the next column, Up and Down move it within its column, and Enter opens the deal.
 
 ### 1.9 Dashboard
 
@@ -112,11 +140,11 @@ The dashboard is the landing page at `/`. It covers the last 12 months, includin
 - **R-DASH-2** A **line chart** of the revenue won each month over the 12 months.
 - **R-DASH-3** A **bar chart** of the number of deals won and deals lost each month over the 12 months.
 - **R-DASH-4** A **sales funnel** of the total value of the deals that reached each open stage. A deal reached a stage if its furthest stage is that stage or a later one. Won deals count as having reached Negotiation.
-- **R-DASH-5** A **pipeline visual** with one bar segment per open stage, sized by value. Clicking it goes to the pipeline.
-- **R-DASH-6** **Follow-ups**: the overdue follow-ups first, oldest first, then those due today or in the next 7 days. Each one has a checkbox to mark it done and a link to its contact or deal.
+- **R-DASH-5** A **pipeline visual**: a donut of the open stages, sized by value. Clicking it goes to the pipeline.
+- **R-DASH-6** **Follow-ups**: the overdue follow-ups first, oldest first, then those due today or in the next 7 days. Each one has a checkbox to mark it done and a link to its contact or deal. Overdue ones say how late they are ("6d late"); upcoming ones say "Today", "Tomorrow" or a date ("Dec 4").
 - **R-DASH-7** **Recent activity**: the 10 most recent activities and system entries, newest first, each linked to its record.
 - **R-DASH-8** A deal is counted in a month by its close date. Revenue won is the sum of the values of the deals won.
-- **R-DASH-9** The figures are computed from the data each time the dashboard is shown, so a deal just won or a follow-up just added appears straight away.
+- **R-DASH-9** The figures are computed from the data each time the dashboard is shown, so a deal just won or a follow-up just added appears straight away. Every screen refetches its data when it's shown.
 
 ### 1.10 Sample data
 
@@ -127,9 +155,9 @@ The dashboard is the landing page at `/`. It covers the last 12 months, includin
 - **R-SEED-5** Dates are set relative to the day the seed runs, so the data always looks current. The seed is deterministic, with a fixed random seed, so the tests can rely on it.
 - **R-SEED-6** A handful of contacts and deals have no organization, so empty links show up in the app.
 
-### 1.11 Out of scope
+### 1.11 Not in the product
 
-As listed in `intent.md`: sign-in, accounts and several users, dark mode, phone layouts, AI features, integrations, other currencies, reports beyond the dashboard, tags or custom fields, editable stages, and import or export. The layout targets screens 1280px wide and wider, and must still work at 1024px.
+Accountable does not have: sign-in, user accounts or several users; a record of who did what; access from beyond the computer it runs on; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. The layout targets screens 1280px wide and wider, and must still work at 1024px.
 
 ## 2. Design
 
@@ -140,12 +168,12 @@ browser  --HTTP-->  Vite dev server :5173  --/api proxy-->  FastAPI :8000  -->  
 ```
 
 - **Frontend** (`frontend/`, npm workspace): a single-page React app. It talks only to `/api/*`, and Vite proxies those calls to the backend in development.
-- **Backend** (`backend/`): FastAPI app, `uv run uvicorn backend.app.main:app`. It uses SQLAlchemy Core tables and queries, with no ORM sessions and no raw SQL. Pydantic models validate the requests.
+- **Backend** (`backend/`): FastAPI app, run as `uv run python -m uvicorn backend.app.main:app` (through `python -m` because Windows Application Control can block the `uvicorn.exe` launcher). It uses SQLAlchemy Core tables and queries, with no ORM sessions and no raw SQL. Pydantic models validate the requests.
 - **Database**: one SQLite file. Its path comes from the `ACCOUNTABLE_DB` environment variable and defaults to `data/accountable.db`, which is git-ignored. The tests set `ACCOUNTABLE_DB` to a temporary file. `config.py` turns the path into a SQLAlchemy database URL, and the rest of the code only sees that URL, so moving to Postgres (Supabase) later is a change to the config. Foreign keys are turned on with `PRAGMA foreign_keys=ON` for each connection, in `db.py`, the only file that knows the database is SQLite.
 - **Root scripts** (`package.json`):
-  - `dev`: runs `uv run uvicorn ... --reload` and `npm -w frontend run dev` through `concurrently`.
+  - `dev`: runs uvicorn with `--reload` and `npm -w frontend run dev` through `concurrently`.
   - `seed`: runs `uv run python -m backend.app.seed --reset`.
-  - `test`: runs Vitest, then pytest, then Playwright, and stops at the first failure.
+  - `test`: runs `test:web` (Vitest), `test:api` (pytest) and `test:e2e` (Playwright) one after another. All three always run, so one failing runner doesn't hide another's results, and it exits non-zero if any fails.
   - `gen:api`: writes the backend's OpenAPI schema to `frontend/src/api/openapi.json` (`uv run python -m backend.app.export_openapi`), then generates the TypeScript types in `frontend/src/api/schema.d.ts` with `openapi-typescript`. Both files are committed. Run it after any change to the API.
 
 #### Libraries
@@ -217,7 +245,8 @@ events                                      -- system timeline entries
 ```
 backend/
   app/
-    main.py            FastAPI app, routers, CORS for localhost, startup seeding
+    main.py            FastAPI app, routers, CORS for localhost, startup seeding,
+                       service errors turned into 404 and 422 responses
     config.py          the only place that reads environment variables:
                        database_url (from ACCOUNTABLE_DB), test_mode (ACCOUNTABLE_TEST)
     db.py              engine from config.database_url, metadata, SQLite pragma
@@ -228,12 +257,13 @@ backend/
     stages.py          stage order, defaults, is_open(), is_late()
     services/          organizations.py, contacts.py, activities.py,
                        deals.py (stage change, win, revert, move), pipeline.py,
-                       timeline.py, dashboard.py
+                       timeline.py, dashboard.py, common.py (shared query helpers),
+                       errors.py (NotFound, Invalid)
     routers/           organizations.py, contacts.py, deals.py, activities.py,
                        pipeline.py, dashboard.py, testing_reset.py
     seed.py            deterministic sample data, `--reset`
     export_openapi.py  writes app.openapi() to a file, for `npm run gen:api`
-  tests/               pytest, one temp database per test
+  tests/               pytest, one temp database per test, factories.py builders
 ```
 
 Each layer has one job:
@@ -243,7 +273,7 @@ Each layer has one job:
 - **`deps.py`** is where a request gets its connection and its date. Tests override `get_today` to pin the date.
 - **`testing_reset.py`** holds `POST /api/test/reset` and is only mounted in test mode. Its name doesn't start with `test_`, so pytest never collects it as a test file.
 
-`tables.py` and `schemas.py` stay single files for the MVP. When the first module beyond the CRM arrives (for example invoicing), they are split by area, and the services and routers follow the same split.
+`tables.py` and `schemas.py` are single files while the product is only a CRM. When the first module beyond the CRM arrives (for example invoicing), they are split by area, and the services and routers follow the same split.
 
 ### 2.4 API
 
@@ -251,6 +281,7 @@ All paths start with `/api`. The API sends and receives JSON. Invalid input gets
 
 | Method and path | Purpose |
 |---|---|
+| `GET /health` | Liveness check, used by the end-to-end tests to know the backend is up |
 | `GET /organizations` | List, with `contact_count`, `open_deal_count`, `open_value` |
 | `POST /organizations` | Create |
 | `GET /organizations/{id}` | Detail, with its `contacts` and `deals` |
@@ -267,7 +298,7 @@ All paths start with `/api`. The API sends and receives JSON. Invalid input gets
 | `GET /deals/{id}/timeline` | Activities and events, newest first |
 | `POST /deals/{id}/move` | Body `{stage, position}`, returns the updated pipeline |
 | `GET /pipeline` | Columns in stage order, each with its deals, `count`, `total_value` and `expected_revenue`, plus board totals for open deals. The Won and Lost columns only include deals closed in the last 90 days |
-| `POST /activities`, `PATCH`, `DELETE /activities/{id}` | `done` is set through PATCH |
+| `POST /activities`, `GET`, `PATCH`, `DELETE /activities/{id}` | Create, read, update, delete. `done` is set through PATCH |
 | `GET /dashboard` | Every dashboard figure and series in one response (below) |
 | `POST /test/reset` | Reseeds the database. Only exists when `ACCOUNTABLE_TEST=1`, for the end-to-end tests |
 
@@ -294,25 +325,30 @@ frontend/src/
   main.tsx, App.tsx       router, QueryClientProvider, routes
   AppShell.tsx            floating top bar and page frame (knows the nav items)
   api/                    client.ts (fetch wrapper, 422s to field errors),
+                          hooks.ts (query client, shared query and save/delete hooks),
+                          types.ts (named types from the schema),
                           openapi.json and schema.d.ts (generated, never edited)
   ui/                     generic building blocks with no CRM knowledge:
-                          PageHeader, DataTable, Dialog, ConfirmDelete, form/
-                          (RecordForm and fields), Money, EmptyState, Toast
+                          common.tsx (PageHeader, Money, EmptyState, Loading),
+                          DataTable, SearchInput, Dialog, ConfirmDelete,
+                          RecordActions, Toast, form/ (RecordForm and fields)
   features/
     organizations/        OrganizationsPage, OrganizationDetail, OrganizationForm,
-                          columns.ts, api.ts
+                          columns.tsx, describe.ts (delete dialog text), api.ts
     contacts/             ContactsPage, ContactDetail, ContactForm, StatusPill,
-                          columns.ts, api.ts
-    deals/                DealsPage, DealDetail, DealForm, StagePill, LateBadge,
-                          columns.ts, api.ts
-    activities/           Timeline, ActivityForm, api.ts
+                          columns.tsx, describe.ts, api.ts
+    deals/                DealsPage, DealDetail, DealForm, StagePill (with LateBadge),
+                          columns.tsx, describe.ts, api.ts
+    activities/           Timeline, ActivityForm, icons.tsx, api.ts
     pipeline/             PipelinePage, PipelineColumn, DealCard, StageBar,
+                          board.ts (move logic), pipeline.css,
                           api.ts (with the optimistic move)
-    dashboard/            DashboardPage, TodayPanel, KpiTiles, charts/
-                          (RevenueLine, WonLostBars, SalesFunnel, PipelineDonut), api.ts
+    dashboard/            DashboardPage, TodayPanel, KpiTiles, RecentActivity,
+                          charts/ (RevenueLine, WonLostBars, SalesFunnel, PipelineDonut),
+                          dashboard.css, api.ts
   lib/                    format.ts (money, dates), stages.ts, validation.ts (Zod)
   theme/                  tokens.css (brand tokens), global.css
-  test/setup.ts           Vitest setup
+  test/                   setup.ts, render.tsx, fetchMock.ts (Vitest helpers)
 ```
 
 Routes: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id` and `/pipeline`.
@@ -327,11 +363,11 @@ The code is grouped by feature, so a new area of the product (for example invoic
 - After each change, TanStack Query refetches the data it affects. For example, moving a deal refetches the pipeline, deals, dashboard, the deal itself and its contact.
 - The pipeline move is optimistic: the cache is updated when the card is dropped and rolled back if the server returns an error.
 - Forms open in a dialog over the current page, so creating or editing never loses your place. The URL doesn't change for a dialog.
-- The table, form and delete components in `ui/` are shared across the three record types, and each feature defines only its columns (`columns.ts`) and form fields.
+- The table, form and delete components in `ui/` are shared across the three record types, and each feature defines only its columns and form fields.
 
 ### 2.6 Visual design
 
-The look follows the `brand` skill. Brand tokens are defined once in `theme/tokens.css`, and nothing else in the code uses a raw hex value.
+The look follows the `brand` skill, which takes priority over any general design guidance. Light mode only, designed for a laptop or desktop screen. Brand tokens are defined once in `theme/tokens.css`, and nothing else in the code uses a raw hex value.
 
 #### Tokens
 
@@ -371,22 +407,22 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
 - The page background is `--page`. Content sits on white panels with rounded corners, a soft shadow and no outline.
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
-- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The built dashboard and pipeline should match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference.
-- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), a thin divider, the five nav items with icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item has a light Midnight tint, Midnight text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
+- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The dashboard and pipeline match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference.
+- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), a thin divider, the five nav items with outline icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item has a light Midnight tint, Midnight text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
 - The content is at most 1440px wide, with 24px side padding.
 - Each page opens with a title in Instrument Sans, semibold, at 28px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
 - Spacing uses a 4px scale. Body text is 14px and table text is 14px with 44px rows.
 
 #### Type
 
-- Instrument Sans is used everywhere by default.
+- Instrument Sans is used everywhere by default, headings included.
 - Instrument Serif is used only as an accent, for example the date on the dashboard's follow-ups panel, empty states and dialog titles.
 - JetBrains Mono, with tabular figures, is used for every amount, percentage, count and date in tables, cards and charts, so the digits line up.
 
 #### Money
 
-- Amounts always show their currency: `$48,000` in tables and forms, with a "USD" label on value fields and headline figures.
-- On pipeline cards, chart axes and headline figures, amounts are shortened to `$48k` or `$1.2M`, and the full amount shows in a tooltip.
+- Amounts always show their currency: `$48,000` in tables, forms and the dashboard's headline tiles, with a "USD" label on value fields and headline figures.
+- On pipeline cards and chart axes, amounts are shortened to `$48k` or `$1.2M`, and the full amount shows in a tooltip.
 
 #### Tone
 
@@ -416,7 +452,7 @@ The look follows the `brand` skill. Brand tokens are defined once in `theme/toke
       - Each segment's top edge is as wide as its stage's value, and its bottom edge as wide as the next stage's, so the outline narrows smoothly. The last segment tapers to about 70% of its own width.
       - The value is shown inside each segment in mono, white on Cerulean and Midnight on the others.
       - To the right, each row shows the stage name, its number of deals and, from Qualified down, the share of value carried from the stage before in Sea Green ink, for example "83% of Qualified".
-      - It's drawn as SVG paths in a Recharts `Customized` layer, or as a small SVG component, because Recharts' own `FunnelChart` can't show the side labels.
+      - It's drawn as a small SVG component, because Recharts' own `FunnelChart` can't show the side labels.
     - The open pipeline is a donut of the open stages by value, with the total open value in its center. Its legend lists each stage's count, value and expected revenue. A "Pipeline" link goes to `/pipeline`.
   - **Recent activity**: a list of the latest entries, each with a type icon, a description, the linked record in Cerulean and the relative time.
 
@@ -458,10 +494,6 @@ The card being dragged lifts, tilting slightly and casting a stronger shadow. Th
 
 **Dialogs.** Forms and delete confirmations are centered white panels over a Midnight backdrop at 40% opacity, with focus kept inside the dialog. Each field's error shows under the field in Raspberry, and the first invalid field gets the focus. In a delete dialog, the delete button is filled Raspberry and the Cancel button is the default.
 
-### 2.8 Testing
-
-The test design is in section 3.
-
 ## 3. Testing
 
 ### 3.1 Principles
@@ -474,24 +506,25 @@ The test design is in section 3.
 - **Every requirement has at least one test.** Test names or comments mention the requirement IDs they cover (for example `test_r_stg_7_reverts_customer_status`), so `grep R-STG-7` finds them.
 - **Test what the user sees.** Playwright finds elements by role, label and text. A `data-testid` is added only where nothing else is stable, such as pipeline columns and cards.
 - **No sleeps.** Tests wait for something visible or a network response, never for a fixed time.
-- **Passing tests aren't the finish line.** Success criterion 8 also needs a person to try the app by hand (section 3.7).
+- **Passing tests aren't the finish line.** A person also tries the app by hand (section 3.6).
 
 ### 3.2 Running the tests
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs Vitest, then pytest, then Playwright. Stops at the first failure and exits non-zero. Needs nothing else running. |
-| `npm -w frontend run test` | Vitest only (`-- path/to/file.test.ts` for one file) |
-| `uv run pytest backend/tests` | pytest only (`backend/tests/test_deals.py::test_name` for one test) |
+| `npm test` | Runs Vitest, then pytest, then Playwright. All three always run, and it exits non-zero if any fails. Needs nothing else running, and can run beside `npm run dev`. |
+| `npm run test:web` | Vitest only (`npm -w frontend run test -- path/to/file.test.ts` for one file) |
+| `npm run test:api` | pytest only (`uv run pytest backend/tests/test_deals.py -k name` for one test) |
+| `npm run test:e2e` | Playwright only (`npx playwright test e2e/pipeline.spec.ts` for one file, `--headed` to watch) |
 | `npm run gen:api` | Regenerates the frontend's API types after a backend change. `test_openapi.py` fails until this is run |
-| `npx playwright test` | Playwright only (`e2e/pipeline.spec.ts` for one file, `--headed` to watch) |
 
 ### 3.3 Backend tests (pytest, `backend/tests/`)
 
-A `conftest.py` fixture creates a temporary database and the tables, overrides `get_today` with a fixed date, and yields a FastAPI `TestClient` and a connection. Data is built with small factory helpers, not the full seed, except in `test_seed.py`.
+A `conftest.py` fixture creates a temporary database and the tables, overrides `get_today` with a fixed date, and yields a FastAPI `TestClient` and a connection. Data is built with small factory helpers (`factories.py`), not the full seed, except in `test_seed.py`.
 
 | File | Covers |
 |---|---|
+| `test_db.py` | Foreign keys are on; activities cascade with their contact; check constraints reject bad rows |
 | `test_validation.py` | Required fields for each record (R-REC-1); email format (R-REC-2); value and probability limits (R-REC-3); the website scheme (R-REC-4); defaults (R-REC-5); an activity needing a contact or a deal; the shape of 422 responses |
 | `test_crud.py` | Create, read, update and delete for each resource; 404 for missing records; list fields such as `contact_count`, `open_value` and `is_late` |
 | `test_stages.py` | Probability reset on a stage change (R-STG-1); a hand-set probability kept across other edits (R-STG-2); the stage-change event and its text (R-STG-3); won makes the contact a customer, with an event, and doesn't when they already are one (R-STG-4); the close date set on Won or Lost (R-STG-5); `is_late` at the boundary days (R-STG-6); reverting when a deal leaves Won, kept when the contact has another win or was edited since (R-STG-7); `furthest_stage` |
@@ -511,19 +544,21 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 - `lib/stages.test.ts`: stage order, default probabilities, open and closed, late, and overdue versus upcoming, all at day boundaries.
 - `lib/validation.test.ts`: each Zod schema accepts valid input and gives the expected message for each invalid field.
 - `features/pipeline/PipelinePage.test.tsx`: the optimistic move updates the column and board totals at once, and rolls back with a message when the API returns an error (R-PIPE-6).
+- `features/dashboard/charts/SalesFunnel.test.tsx`: the funnel's segment widths, taper, share labels and an empty funnel (R-DASH-4).
 - `ui/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
+- `ui/ConfirmDelete.test.tsx`: the dialog names the record and the linked records for each type, and Cancel is the default (R-DEL-1).
 - `ui/form/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
 - `features/deals/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
 
 ### 3.5 End-to-end tests (Playwright, `e2e/`)
 
-**Setup** (`playwright.config.ts`):
+**Setup** (`playwright.config.ts` and `e2e/fixtures.ts`):
 
-- `webServer` starts the backend on port 8001, with `ACCOUNTABLE_DB` set to a temp file and `ACCOUNTABLE_TEST=1`. It also starts the frontend on port 5174, proxying to 8001. Neither touches the dev ports, so the tests can run while `npm run dev` is up.
+- `webServer` starts the backend on port 8001, with `ACCOUNTABLE_DB` set to a temp file and `ACCOUNTABLE_TEST=1`. It also starts the frontend on port 5174 (with `--bypass-lock`), proxying to 8001. Neither touches the dev ports, so the tests can run while `npm run dev` is up.
 - The tests use the installed Google Chrome (`channel: "chrome"`) at a 1440 by 900 viewport.
-- `workers: 1`, because the tests share one database. Before each test file, a `POST /api/test/reset` call reseeds the database. That endpoint only exists when `ACCOUNTABLE_TEST=1`.
-- A shared fixture records `console.error` messages and `pageerror` events, and fails the test if there are any.
-- Traces, screenshots and video are kept on failure.
+- `workers: 1`, because the tests share one database. Before every test, a `POST /api/test/reset` call reseeds the database, so tests don't depend on each other. That endpoint only exists when `ACCOUNTABLE_TEST=1`.
+- A shared fixture records `console.error` messages, `pageerror` events and any request to a host other than this machine, and fails the test if there are any.
+- Traces and screenshots are kept on failure. Video is off, because it would need an extra ffmpeg download.
 - Dragging uses `page.mouse` down, several move steps and up, because dnd-kit ignores the synthetic events `dragTo` sends. One test also moves a card with the keyboard (R-PIPE-9).
 
 | File | Covers |
@@ -538,22 +573,9 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 | `dashboard.spec.ts` | The line chart, bar chart, funnel and pipeline visual render; the headline figures match `/api/dashboard`; winning a deal updates "won this month"; a new follow-up appears in the list |
 | `persistence.spec.ts` | Changes survive a page reload |
 
-### 3.6 Success criteria coverage
+### 3.6 Manual acceptance check
 
-| Criterion in `intent.md` | Covered by |
-|---|---|
-| 1. One command, lands on the dashboard with sample data | `smoke.spec.ts`, `test_seed.py`, plus the manual check |
-| 2. Add, search, sort, edit and delete; persistence; delete rules; validation; reset | `organizations`, `contacts`, `deals`, `validation` and `persistence` specs; `test_delete.py`, `test_validation.py`, `test_persistence.py` |
-| 3. Status filter and linked records on each page | `contacts.spec.ts`, `organizations.spec.ts`, `DataTable.test.tsx` |
-| 4. Pipeline drag, stage, probability, order, totals, add in column, late | `pipeline.spec.ts`, `test_pipeline.py`, `test_stages.py`, `PipelinePage.test.tsx` |
-| 5. Timelines, both-link activities, auto-customer, follow-ups | `activities.spec.ts`, `pipeline.spec.ts`, `test_timeline.py`, `test_stages.py` |
-| 6. Dashboard figures match the data and update | `dashboard.spec.ts`, `test_dashboard.py` |
-| 7. Sharp, modern, on brand | Manual check (section 3.7) |
-| 8. Used end to end in a real browser | Manual check (section 3.7) |
-
-### 3.7 Manual acceptance check
-
-Before the MVP is called done, a person runs `npm run seed` and `npm run dev`, and works through this list in Chrome with the console open. The result is recorded in `docs/STATUS.md`.
+Before a change is called done, a person runs `npm run seed` and `npm run dev`, and works through this list in Chrome with the console open, the way a salesperson would. The result is recorded in `docs/STATUS.md`.
 
 1. The dashboard loads with all charts and figures and looks on brand. The numbers make sense against the pipeline.
 2. On each table: search, sort both ways, add a record, edit it, delete it, and read the delete dialog's counts.
@@ -568,4 +590,5 @@ Before the MVP is called done, a person runs `npm run seed` and `npm run dev`, a
 
 ## 4. Open questions
 
-None at present.
+- Sign-in, several people sharing the same data, and a record of who did what.
+- Making Accountable available to people beyond the computer it runs on.

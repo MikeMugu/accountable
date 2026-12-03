@@ -1,4 +1,4 @@
-The MVP is built, following `docs/plan.md` steps 1 to 13. All automated tests pass. Step 14's manual acceptance check (spec 3.7) is still to be done by a person.
+The MVP is built, following `docs/changes/mvp/plan.md` steps 1 to 13. All automated tests pass. Step 14's manual acceptance check (spec 3.6) is still to be done by a person.
 
 ## How to run
 
@@ -17,15 +17,16 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 
 ## Done
 
-- `docs/intent.md` clarified after an interview: stage probabilities, delete rules for linked records, activities linked to a contact and/or deal, auto-promoting a contact to customer when a deal is won, a 12-month dashboard range, Won/Lost columns on the board, required fields, and sample data size.
+- `docs/changes/mvp/intent.md` (then `docs/intent.md`) clarified after an interview: stage probabilities, delete rules for linked records, activities linked to a contact and/or deal, auto-promoting a contact to customer when a deal is won, a 12-month dashboard range, Won/Lost columns on the board, required fields, and sample data size.
 - `docs/spec.md` written: numbered requirements, data model, API, frontend structure, brand tokens, screen designs and test plan for the MVP. A follow-up interview added: Won/Lost columns show the last 90 days, a contact's customer status reverts when the deal leaves Won (unless they have another win), the deal form suggests contacts from the deal's organization, and the dashboard lists follow-ups due in the next 7 days.
 - `docs/spec.md` has a full Testing section (section 3).
 - `docs/mockups/`: three design directions; the target design is `final-dashboard.html` and `final-pipeline.html`.
-- `docs/plan.md`: files, a 14-step build order with the requirements each step delivers, risks, and the tests that prove each requirement. Code layout tightened (services own all queries, `config.py` and `deps.py`, `ui/` and `features/`, generated API types).
+- `docs/changes/mvp/plan.md` (then `docs/plan.md`): files, a 14-step build order with the requirements each step delivers, risks, and the tests that prove each requirement. Code layout tightened (services own all queries, `config.py` and `deps.py`, `ui/` and `features/`, generated API types).
 - **Backend** (steps 1 to 7): FastAPI, SQLAlchemy Core and SQLite, with every rule in `backend/app/services/`. Deterministic sample data relative to today. 160 pytest tests.
 - **Frontend** (steps 8 to 12): React, Vite and TypeScript. Dashboard, pipeline board (dnd-kit, mouse and keyboard), tables, record pages, timelines and forms. 49 Vitest tests.
 - **End to end**: 41 Playwright tests in Chrome. Each test reseeds the database first, and fails on any console error, page error or request that leaves the machine.
 - **Polish** (step 13): the dashboard and pipeline were compared side by side with the mockup screenshots at 1440px, and every screen was checked at 1024px with no sideways scrolling.
+- **Docs reorganized** for future changes: `docs/spec.md` now describes the whole product as it stands, with the problem statement and the decisions below folded in. Each change gets a folder `docs/changes/<branch name>/` with its `intent.md` and `plan.md`; the MVP's are in `docs/changes/mvp/`.
 
 ## Decisions made while building
 
@@ -43,4 +44,4 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 
 ## Next
 
-- The manual acceptance check in spec 3.7, done by a person in Chrome with the console open. Record the result here.
+- The manual acceptance check in spec 3.6, done by a person in Chrome with the console open. Record the result here.

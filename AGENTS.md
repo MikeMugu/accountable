@@ -4,12 +4,21 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: what we're building
-- `docs/spec.md`: requirements and design for the MVP
-- `docs/plan.md`: build order, risks and tests for the MVP
+Read `docs/spec.md` first. It describes the whole product as it stands today: requirements, design and tests. It is the authority on what the product does.
+
+Each change has its own folder, `docs/changes/<branch name>/`, holding:
+
+- `intent.md`: what the change is for and how we'll know it worked
+- `plan.md`: how to build it: files, order of work, risks and tests
+
+Read only the folder for the current change, the one named after the current git branch. The other folders are history: don't read them or follow them. When a change is done, update `docs/spec.md` so it describes the product with the change in it.
+
+Also:
+
 - `docs/mockups/final-dashboard.html` and `final-pipeline.html` (with `.png` screenshots): the target look for the UI
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
+- `docs/review.md`: the review policy
 
 Update `docs/STATUS.md` when you finish a piece of work
 
