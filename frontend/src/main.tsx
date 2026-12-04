@@ -19,8 +19,6 @@ import { makeQueryClient } from "./api/hooks";
 import { App } from "./App";
 import { ToastProvider } from "./ui/Toast";
 
-// const apiKey = "sk-proj-klasdhasdkjhkjqwekgqwekgqwoisahsdbsdkj9387465lsb";
-
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={makeQueryClient()}>
