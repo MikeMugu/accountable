@@ -25,4 +25,4 @@ pre-commit:
           - name: types
             run: npm run typecheck
           - name: gitleaks
-            run: gitleaks git --pre-commit --staged --no-banner --redact
+            run: gitleaks git --pre-commit --staged --verbose --no-banner --redact

@@ -1,0 +1,2 @@
+# Check out with LF everywhere, as Prettier and ruff expect, whatever core.autocrlf says.
+* text=auto eol=lf
