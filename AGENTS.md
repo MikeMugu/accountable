@@ -23,6 +23,8 @@ Also:
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
+
 ## Tests
 
 `npm test` runs every test, one runner after another: Vitest (frontend unit), pytest (backend unit and API), then Playwright (end to end in Chrome). All three always run, and the command exits non-zero if any of them fails. Run it before saying a piece of work is done.
