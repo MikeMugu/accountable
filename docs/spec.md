@@ -38,7 +38,7 @@ Each requirement has an ID so that tests and `STATUS.md` can refer to it.
 - **R-RUN-2** The app needs no internet connection. Fonts, icons and libraries are bundled with the app, not loaded from a CDN.
 - **R-RUN-3** If the database file is missing, the backend creates it and fills it with the sample data when it starts.
 - **R-RUN-4** `npm run seed` deletes all data and reloads the sample data.
-- **R-RUN-5** Every change is saved in the database as soon as it is made. It survives a browser refresh and a restart of the app.
+- **R-RUN-5** Every change is saved in the database as soon as it is made. It survives a browser refresh and a restart of the app. The one exception is the light or dark choice, which is a display preference kept in the browser (R-THEME-3).
 - **R-RUN-6** The tests use their own database file and never read or write the dev database.
 
 ### 1.2 Records and fields
@@ -155,9 +155,18 @@ The dashboard is the landing page at `/`. It covers the last 12 months, includin
 - **R-SEED-5** Dates are set relative to the day the seed runs, so the data always looks current. The seed is deterministic, with a fixed random seed, so the tests can rely on it.
 - **R-SEED-6** A handful of contacts and deals have no organization, so empty links show up in the app.
 
-### 1.11 Not in the product
+### 1.11 Light and dark mode
 
-Accountable does not have: sign-in, user accounts or several users; a record of who did what; access from beyond the computer it runs on; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. The layout targets screens 1280px wide and wider, and must still work at 1024px.
+- **R-THEME-1** The app has a light mode and a dark mode. Light mode is the default.
+- **R-THEME-2** A toggle in the top bar switches between them on every page, straight away, with no reload. It is an icon button labelled "Switch to dark mode" in light mode (moon icon) and "Switch to light mode" in dark mode (sun icon), and works with the keyboard.
+- **R-THEME-3** The choice is kept in the browser's `localStorage`, under the key `accountable-theme`, with the value `light` or `dark`. It survives a reload and a restart of the app. A missing or unknown value, or a browser that blocks storage, gives light mode.
+- **R-THEME-4** The saved mode is applied before the page first paints, so a dark-mode user never sees a flash of light mode.
+- **R-THEME-5** Every section, dialog, menu, toast, form field, chart and empty state follows the mode. Light mode looks exactly as it did before dark mode existed, apart from the toggle.
+- **R-THEME-6** In dark mode, all text meets a contrast of at least 4.5:1 against the surface it sits on, as in section 2.6.
+
+### 1.12 Not in the product
+
+Accountable does not have: sign-in, user accounts or several users; a record of who did what; access from beyond the computer it runs on; following the device's own light or dark setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. The layout targets screens 1280px wide and wider, and must still work at 1024px.
 
 ## 2. Design
 
@@ -327,7 +336,8 @@ All paths start with `/api`. The API sends and receives JSON. Invalid input gets
 ```
 frontend/src/
   main.tsx, App.tsx       router, QueryClientProvider, routes
-  AppShell.tsx            floating top bar and page frame (knows the nav items)
+  AppShell.tsx            floating top bar and page frame (knows the nav items),
+                          with the ThemeToggle
   api/                    client.ts (fetch wrapper, 422s to field errors),
                           hooks.ts (query client, shared query and save/delete hooks),
                           types.ts (named types from the schema),
@@ -335,7 +345,7 @@ frontend/src/
   ui/                     generic building blocks with no CRM knowledge:
                           common.tsx (PageHeader, Money, EmptyState, Loading),
                           DataTable, SearchInput, Dialog, ConfirmDelete,
-                          RecordActions, Toast, form/ (RecordForm and fields)
+                          RecordActions, Toast, ThemeToggle, form/ (RecordForm and fields)
   features/
     organizations/        OrganizationsPage, OrganizationDetail, OrganizationForm,
                           columns.tsx, describe.ts (delete dialog text), api.ts
@@ -350,8 +360,9 @@ frontend/src/
     dashboard/            DashboardPage, TodayPanel, KpiTiles, RecentActivity,
                           charts/ (RevenueLine, WonLostBars, SalesFunnel, PipelineDonut),
                           dashboard.css, api.ts
-  lib/                    format.ts (money, dates), stages.ts, validation.ts (Zod)
-  theme/                  tokens.css (brand tokens), global.css
+  lib/                    format.ts (money, dates), stages.ts, validation.ts (Zod),
+                          theme.ts (read, save and apply the light or dark mode)
+  theme/                  tokens.css (brand and role tokens, both modes), global.css
   test/                   setup.ts, render.tsx, fetchMock.ts (Vitest helpers)
 ```
 
@@ -362,6 +373,7 @@ The code is grouped by feature, so a new area of the product (for example invoic
 - **`ui/`** never imports from `features/`. If a component needs to know about deals or contacts, it belongs in a feature.
 - **A feature** holds its pages, forms, table columns and its TanStack Query hooks (`api.ts`). It may use components from another feature, such as the deal page using `activities/Timeline`.
 - **`lib/`** holds plain functions with no React, so they are easy to unit test.
+- **The mode** is the `data-theme` attribute on `<html>`: absent for light, `dark` for dark. A short inline script in `frontend/index.html` reads `localStorage` and sets it before the app loads (R-THEME-4). After that, `lib/theme.ts` is the only code that reads or writes the attribute and the stored value, and `ThemeToggle` uses it. No React context is needed, because everything that changes with the mode does so through CSS tokens.
 - **`api/`** is the only place that calls `fetch`. Request and response types come from `schema.d.ts`, which `npm run gen:api` generates from the backend, so the two can't drift apart unnoticed.
 
 - After each change, TanStack Query refetches the data it affects. For example, moving a deal refetches the pipeline, deals, dashboard, the deal itself and its contact.
@@ -371,9 +383,16 @@ The code is grouped by feature, so a new area of the product (for example invoic
 
 ### 2.6 Visual design
 
-The look follows the `brand` skill, which takes priority over any general design guidance. Light mode only, designed for a laptop or desktop screen. Brand tokens are defined once in `theme/tokens.css`, and nothing else in the code uses a raw hex value.
+The look follows the `brand` skill, which takes priority over any general design guidance. It is designed for a laptop or desktop screen, in a light mode (the default) and a dark mode. Every color is a token defined once in `theme/tokens.css`, for both modes. Nothing else in the code uses a raw color value or a mode-specific override.
 
 #### Tokens
+
+There are two kinds of token:
+
+- **Brand colors** (`--sea-green`, `--marigold`, `--coral`, `--cerulean`, `--raspberry`, `--midnight`, `--sea-mist`, `--white`) are the same in both modes. They are used for fills, such as stage colors, the primary button, the featured tile and chart series, and for text on those fills.
+- **Role tokens** (`--page`, `--panel`, `--ink`, `--ink-muted`, `--ink-faint`, `--link`, `--focus`, `--hairline`, the `-ink` text colors, the tints, the tooltip, backdrop and shadows) describe what a color is for. Dark mode redefines only these. Text and lines on a page or panel always use a role token, never `--midnight` or `--cerulean` directly, so they switch with the mode.
+
+Light mode, in `:root`:
 
 ```css
 :root {
@@ -387,32 +406,68 @@ The look follows the `brand` skill, which takes priority over any general design
 
   /* darker text-safe versions for small text on white (contrast 4.5:1 or more) */
   --sea-green-ink: #047A5C;  --marigold-ink: #8A5A00;  --coral-ink: #A8441F;
+  --raspberry-ink: #C2254D;
 
   --page: #F0F4F5;  --panel: #FFFFFF;
-  --ink: var(--midnight);  --ink-muted: #4A6B76;  --hairline: #E1E8EA;
+  --ink: var(--midnight);  --ink-muted: #4A6B76;  --ink-faint: #7C959D;
+  --link: var(--cerulean);  --focus: var(--cerulean);  --hairline: #E1E8EA;
+  --tooltip: var(--midnight);  --tooltip-ink: var(--white);
+  --backdrop: rgba(7, 59, 76, .4);
 
   --radius-panel: 14px;  --radius-control: 8px;  --radius-pill: 999px;
   --shadow-panel: 0 1px 2px rgba(7, 59, 76, .06), 0 4px 16px rgba(7, 59, 76, .05);
+  color-scheme: light;
 }
 ```
+
+Light mode keeps the exact values it had before dark mode, so it looks the same. `tokens.css` also holds the tints, quiet greys, control border and lift and dialog shadows; each of those is a role token too.
+
+Dark mode, in `:root[data-theme="dark"]`, following the brand's dark surfaces (a `#04232E` page, black panels and cards, Sea Mist ink) and lightening the text colors for dark backgrounds:
+
+```css
+:root[data-theme="dark"] {
+  --page: #04232E;  --panel: #000000;
+  --ink: var(--sea-mist);  --ink-muted: #8FA6AD;  --ink-faint: #7D969E;
+  --link: #4FB3D9;  --focus: #4FB3D9;  --hairline: #17343E;
+
+  /* on dark surfaces the brand colors themselves are text-safe */
+  --sea-green-ink: var(--sea-green);  --marigold-ink: var(--marigold);
+  --coral-ink: var(--coral);  --raspberry-ink: #F57A97;
+
+  --tooltip: var(--sea-mist);  --tooltip-ink: var(--midnight);
+  --backdrop: rgba(0, 0, 0, .6);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+```
+
+The tints, quiet greys and control border get dark values in the same block: tints become a little stronger so pills stay readable on black, the "ink tint" behind the active nav item becomes a Sea Mist tint, and the quiet greys become dark teal. `color-scheme` makes the browser's own parts, such as scrollbars, date pickers and select menus, follow the mode.
+
+#### Contrast
+
+- In both modes, small text on `--page` or `--panel` uses `--ink`, `--ink-muted`, `--ink-faint`, `--link` or an `-ink` color.
+- In dark mode, every one of those meets 4.5:1 or more against both `--page` and `--panel` (R-THEME-6). For example, `--ink-muted` is 6.4:1 on the page and 8.2:1 on a panel, and `--link` is 6.8:1 and 8.8:1.
+- Text on a solid brand fill (Midnight on Sea Green, Marigold or Coral; white on Cerulean and Raspberry) is the same in both modes, because the fill doesn't change.
 
 #### Color roles
 
 - **Primary actions**, such as Save, Add or Log activity: a Sea Green fill with Midnight text.
-- **Links and information**: Cerulean.
+- **Links and information**: Cerulean, through `--link` (a lighter Cerulean in dark mode). Focus rings use `--focus`.
 - **Highlight or alert**: Raspberry with white text, for late deals, overdue follow-ups, delete buttons, error messages and the Won stage. An alert always comes with words ("Late", "Overdue"), so it doesn't depend on color alone.
 - **Stage colors**, in the brand's order for things side by side: New is Sea Green, Qualified is Marigold, Proposal is Coral, Negotiation is Cerulean and Won is Raspberry, the fifth color, used here as a highlight. Lost is Sea Mist, a neutral that reads as closed. The colors are used for the column header dots, the stage pills, and the funnel and pipeline segments, which show the four open stages in the order Sea Green, Marigold, Coral, Cerulean. A won deal is never late, so the Won color and the "Late" pill never appear on the same card.
 - **Contact status**, three side by side in the brand's order: a lead is Sea Green, qualified is Marigold and a customer is Coral.
 - **Pills**: a 15% tint of the color as the background and the `-ink` version, or Midnight, as the text.
 - **Chart series**, in order: Sea Green, Marigold, Coral, Cerulean, Raspberry, as the brand sets out. Revenue won is Sea Green. On the won and lost bar chart, won is Sea Green and lost is Marigold.
+- **Dark mode** keeps every solid fill as it is: the primary button, the Sea Green expected revenue tile, the solid stage column headers, the funnel segments, the donut and the chart series. Only surfaces, text, lines, tints and shadows change.
+- **Charts** take every color as a `var(--token)` value, never a hex string in code, so they switch with the mode like everything else.
 
 #### Surfaces and layout
 
-- The page background is `--page`. Content sits on white panels with rounded corners, a soft shadow and no outline.
+- The page background is `--page`. Content sits on panels (`--panel`: white in light mode, black in dark mode) with rounded corners, a soft shadow and no outline. Wherever this spec says "white panel", dark mode uses the black panel.
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
-- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The dashboard and pipeline match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference.
-- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold), a thin divider, the five nav items with outline icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field and the "Add deal" button. The active nav item has a light Midnight tint, Midnight text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
+- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The dashboard and pipeline match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference. The mockups are light mode. Dark mode has the same layout, components, type and spacing, with the dark tokens.
+- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold, in `--ink`), a thin divider, the five nav items with outline icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field, the light/dark toggle (R-THEME-2) and the "Add deal" button. The toggle is a quiet icon button the same height as the search field, with a tooltip that repeats its label. The active nav item has a light ink tint, `--ink` text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
 - The content is at most 1440px wide, with 24px side padding.
 - Each page opens with a title in Instrument Sans, semibold, at 28px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
 - Spacing uses a 4px scale. Body text is 14px and table text is 14px with 44px rows.
@@ -460,7 +515,7 @@ The look follows the `brand` skill, which takes priority over any general design
     - The open pipeline is a donut of the open stages by value, with the total open value in its center. Its legend lists each stage's count, value and expected revenue. A "Pipeline" link goes to `/pipeline`.
   - **Recent activity**: a list of the latest entries, each with a type icon, a description, the linked record in Cerulean and the relative time.
 
-The overdue count from R-DASH-1 appears as the badge on the Overdue group and in the deals-won tile. The charts use light gridlines, mono axis labels in `--ink-faint` and Midnight tooltips.
+The overdue count from R-DASH-1 appears as the badge on the Overdue group and in the deals-won tile. The charts use `--hairline` gridlines, mono axis labels in `--ink-faint` and tooltips in `--tooltip` with `--tooltip-ink` text (Midnight with white text in light mode, Sea Mist with Midnight text in dark mode). Text drawn on a panel, such as the donut's center total and the funnel's side labels, uses `--ink`. The line chart's line and dots use `--sea-green-ink`, so they are bright Sea Green in dark mode.
 
 **Tables.** The page header has the title, a record count, a search field and the Add button. On Contacts, a segmented control for the status filter sits beside the search. The table is a white panel with a sticky header row, sortable headings that show an arrow, and a row highlight on hover. The edit and delete icon buttons show on hover and keyboard focus. Late deals show a Raspberry "Late" pill next to the close date, which is also shown in Raspberry text.
 
@@ -482,7 +537,7 @@ The board has six columns.
 Each column header is a solid block of its stage color. It shows the stage name and the number of deals, and below them the total value and the expected revenue in mono.
 
 - New, Qualified and Proposal headers use Midnight text, and Negotiation uses white.
-- Won uses a light Raspberry tint with Raspberry-ink text, and Lost a light grey with muted text, so the closed columns are quieter.
+- Won uses a Raspberry tint with Raspberry-ink text, and Lost a quiet grey with muted text, so the closed columns are quieter. In dark mode these come from the dark tint, quiet and `-ink` tokens.
 
 An open card is a white panel showing:
 
@@ -496,7 +551,7 @@ Cards in Won and Lost are more compact: name, value, organization and close date
 
 The card being dragged lifts, tilting slightly and casting a stronger shadow. The cards in the target column move apart to show where it will land. "Add deal" is a soft button at the foot of each column.
 
-**Dialogs.** Forms and delete confirmations are centered white panels over a Midnight backdrop at 40% opacity, with focus kept inside the dialog. Each field's error shows under the field in Raspberry, and the first invalid field gets the focus. In a delete dialog, the delete button is filled Raspberry and the Cancel button is the default.
+**Dialogs.** Forms and delete confirmations are centered panels over `--backdrop` (Midnight at 40% in light mode, black at 60% in dark mode), with focus kept inside the dialog. Each field's error shows under the field in Raspberry-ink, and the first invalid field gets the focus. In a delete dialog, the delete button is filled Raspberry and the Cancel button is the default.
 
 ## 3. Testing
 
@@ -558,6 +613,9 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 - `ui/ConfirmDelete.test.tsx`: the dialog names the record and the linked records for each type, and Cancel is the default (R-DEL-1).
 - `ui/form/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
 - `features/deals/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
+- `lib/theme.test.ts`: light is the default; a stored `dark` is read back; a missing, unknown or unreadable value gives light; saving writes the key and sets or removes `data-theme` (R-THEME-1, R-THEME-3).
+- `ui/ThemeToggle.test.tsx`: the button's label and icon match the mode, and clicking it switches the mode and saves it (R-THEME-2).
+- `theme/tokens.test.ts`: reads `tokens.css` and checks that, in dark mode, each text token is at least 4.5:1 against `--page` and `--panel` (R-THEME-6).
 
 Besides these, every page, form, record page, timeline, chart, shared UI component, the app shell and the API client has a test file beside it. Each one checks what the user sees and what is sent to the API, through roles, labels and visible text.
 
@@ -583,6 +641,7 @@ Besides these, every page, form, record page, timeline, chart, shared UI compone
 | `pipeline.spec.ts` | Drag between columns, which changes the stage, probability and totals at once, and the deals table agrees; drag within a column, and the order holds after a refresh; add a deal from a column; win a deal, which makes the contact a customer, then move it back, which reverts them; a stage-change entry appears in the timeline; Won and Lost show only the last 90 days |
 | `dashboard.spec.ts` | The line chart, bar chart, funnel and pipeline visual render; the headline figures match `/api/dashboard`; winning a deal updates "won this month"; a new follow-up appears in the list |
 | `persistence.spec.ts` | Changes survive a page reload |
+| `theme.spec.ts` | A fresh browser opens in light mode; the toggle switches to dark mode, which changes the page and panel colors on the dashboard and the pipeline; the mode is kept after a reload and on another page; the toggle switches back to light (R-THEME-1 to R-THEME-5) |
 
 ### 3.6 Manual acceptance check
 
@@ -597,7 +656,8 @@ Before a change is called done, a person runs `npm run seed` and `npm run dev`, 
 7. Try to save each form with required fields missing and with a bad email.
 8. Refresh, stop and restart the app, and check every change is still there. Run `npm run seed` and check the sample data is back.
 9. Look at every screen at 1440px and 1024px wide for layout, spacing, type, colors and alignment, against the `brand` skill. Compare the dashboard and pipeline side by side with `docs/mockups/final-dashboard.png` and `final-pipeline.png`.
-10. The console shows no errors or warnings at the end.
+10. Switch to dark mode and repeat step 9's look at every screen, including dialogs, toasts, menus, charts and their tooltips. Reload and check it stays dark with no flash of light mode, then switch back and check light mode is unchanged.
+11. The console shows no errors or warnings at the end.
 
 ## 4. Open questions
 
