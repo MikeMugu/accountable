@@ -518,7 +518,7 @@ The card being dragged lifts, tilting slightly and casting a stronger shadow. Th
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Every check, one after another, exiting non-zero if any fails: Prettier and ESLint for the frontend, ruff format and ruff check for the backend, tsc and ty, gitleaks over the git history and the files on disk, then `npm test`. ESLint and ruff allow a cyclomatic complexity of at most 15 per function, and ESLint fails on warnings too. gitleaks allows the git-ignored `.env` |
+| `npm run check` | Every check, one after another, exiting non-zero if any fails: Prettier and ESLint for the frontend, ruff format and ruff check for the backend, tsc and ty, gitleaks over the history of the current commit (not other branches) and the files on disk, printing each finding with the secret redacted, then `npm test`. ESLint and ruff allow a cyclomatic complexity of at most 15 per function, and ESLint fails on warnings too. gitleaks allows the git-ignored `.env` |
 | `npm run check:quick` | The same without the end-to-end tests |
 | `npm run format` | Fixes the formatting with Prettier and ruff format |
 | `npm test` | Runs Vitest, then pytest, then Playwright. All three always run, and it exits non-zero if any fails. Needs nothing else running, and can run beside `npm run dev`. |
