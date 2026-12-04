@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { dueLabel, formatDate, greeting, initials, money, relativeTime, shortDate, shortMoney } from "./format";
+import {
+  dueLabel,
+  formatDate,
+  formatDateTime,
+  greeting,
+  initials,
+  money,
+  relativeTime,
+  shortDate,
+  shortMoney,
+  todayIso,
+} from "./format";
 
 describe("money", () => {
   it("shows the full amount with its currency", () => {
@@ -61,5 +72,15 @@ describe("initials", () => {
     expect(initials("Liam O'Connor Smith")).toBe("LO");
     expect(initials("plato")).toBe("P");
     expect(initials(null)).toBe("");
+  });
+});
+
+describe("times", () => {
+  it("formats a time in the viewer's time zone and gives today's date", () => {
+    expect(formatDateTime(new Date(2026, 10, 30, 14, 15).toISOString())).toBe(
+      "Nov 30, 2026, 2:15 PM",
+    );
+    expect(todayIso(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+    expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

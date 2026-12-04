@@ -19,7 +19,8 @@ export function useMoveDeal() {
   const qc = useQueryClient();
   const toast = useToast();
   const mutation = useMutation({
-    mutationFn: (move: Move) => post<Pipeline>(`/deals/${move.id}/move`, { stage: move.stage, position: move.position }),
+    mutationFn: (move: Move) =>
+      post<Pipeline>(`/deals/${move.id}/move`, { stage: move.stage, position: move.position }),
   });
 
   return (move: Move) => {

@@ -4,12 +4,22 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: what we're building
-- `docs/spec.md`: requirements and design for the MVP
-- `docs/plan.md`: build order, risks and tests for the MVP
+Read `docs/spec.md` first. It describes the whole product as it stands today: requirements, design and tests. It is the authority on what the product does.
+
+Each change has its own folder, `docs/changes/<branch name>/`, holding:
+
+- `intent.md`: what the change is for and how we'll know it worked
+- `plan.md`: how to build it: files, order of work, risks and tests
+
+Read only the folder for the current change, the one named after the current git branch. The other folders are history: don't read them or follow them. When a change is done, update `docs/spec.md` so it describes the product with the change in it.
+
+Also:
+
 - `docs/mockups/final-dashboard.html` and `final-pipeline.html` (with `.png` screenshots): the target look for the UI
 - `docs/TECH_STACK.md`: the stack
+- `docs/STANDARDS.md`: the coding standards every change follows
 - `docs/STATUS.md`: what's done so far
+- `docs/review.md`: the review policy
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -22,3 +32,21 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run test:e2e`: Playwright only (`npx playwright test e2e/pipeline.spec.ts` for one file)
 
 The tests use their own databases and ports (8001, 5174), so they never touch the dev data and can run beside `npm run dev`.
+
+## Checks
+
+`npm run check` must pass before you say a piece of work is done. It runs every check, one after another, and exits non-zero if any fails:
+
+- Prettier and ESLint for the frontend (TypeScript, React Hooks and accessibility rules)
+- ruff format and ruff check for the backend
+- Cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`)
+- tsc for the frontend and ty for the backend
+- gitleaks over the git history and the files on disk (the git-ignored `.env` is allowed)
+- `npm test`, with Vitest and pytest each needing at least 80% coverage
+
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Never weaken a rule to make a check pass: no disable comments, ignores or lowered thresholds. Ask first if a rule doesn't suit the code.
+
+## Hooks
+
+- **Git pre-commit** (lefthook, `lefthook.yml`, installed by `npm install`): formats the staged files, then runs lint, types and gitleaks on the staged changes. No tests, so it stays quick.
+- **Claude Code** (`.claude/settings.json`, scripts in `.claude/hooks/`): when a turn ends, `npm run check:quick` runs and any failure comes back to be fixed, once. Any edit to a `.env` file is blocked (`.env.example` is allowed).

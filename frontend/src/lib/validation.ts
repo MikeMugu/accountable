@@ -58,14 +58,22 @@ export const activitySchema = z
     contact_id: z.string(),
     deal_id: z.string(),
   })
-  .refine((v) => v.contact_id !== "" || v.deal_id !== "", { message: NEEDS_LINK, path: ["contact_id"] });
+  .refine((v) => v.contact_id !== "" || v.deal_id !== "", {
+    message: NEEDS_LINK,
+    path: ["contact_id"],
+  });
 export type ActivityForm = z.infer<typeof activitySchema>;
 
 const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 const idOrNull = (v: string) => (v === "" ? null : Number(v));
 
 export function toOrganizationPayload(v: OrganizationForm) {
-  return { name: v.name.trim(), website: orNull(v.website), industry: orNull(v.industry), notes: orNull(v.notes) };
+  return {
+    name: v.name.trim(),
+    website: orNull(v.website),
+    industry: orNull(v.industry),
+    notes: orNull(v.notes),
+  };
 }
 
 export function toContactPayload(v: ContactForm) {

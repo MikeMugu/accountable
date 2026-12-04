@@ -1,0 +1,28 @@
+# Git hooks, installed by `npm install` (the root package's `prepare` script).
+# The pre-commit hook formats the staged files, then runs the quick checks.
+# The tests are left to `npm run check`, so committing stays quick.
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        jobs:
+          - name: prettier
+            root: frontend/
+            glob: "*.{ts,tsx,js,json,css,html,md}"
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: lint
+            run: npm run lint:web && npm run lint:api
+          - name: types
+            run: npm run typecheck
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --no-banner --redact

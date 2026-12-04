@@ -17,12 +17,23 @@ import { describeContactDelete } from "./describe";
 type Filter = ContactStatus | "all";
 
 /** The status filter, a segmented control beside the search (R-TBL-5). */
-export function StatusFilter({ value, onChange }: { value: Filter; onChange: (value: Filter) => void }) {
+export function StatusFilter({
+  value,
+  onChange,
+}: {
+  value: Filter;
+  onChange: (value: Filter) => void;
+}) {
   const options: Filter[] = ["all", ...STATUSES];
   return (
     <div className="seg" role="group" aria-label="Filter by status">
       {options.map((option) => (
-        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}>
+        <button
+          key={option}
+          type="button"
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+        >
           {option === "all" ? "All" : STATUS_LABELS[option]}
         </button>
       ))}
@@ -30,7 +41,10 @@ export function StatusFilter({ value, onChange }: { value: Filter; onChange: (va
   );
 }
 
-export function filterByStatus<T extends { status: ContactStatus }>(rows: T[], filter: Filter): T[] {
+export function filterByStatus<T extends { status: ContactStatus }>(
+  rows: T[],
+  filter: Filter,
+): T[] {
   return filter === "all" ? rows : rows.filter((r) => r.status === filter);
 }
 

@@ -14,11 +14,20 @@ def positions(pipeline, stage):
 
 
 def test_r_pipe_1_six_columns_in_order(client):
-    assert [c["stage"] for c in board(client)["columns"]] == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
+    assert [c["stage"] for c in board(client)["columns"]] == [
+        "new",
+        "qualified",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+    ]
 
 
 def test_r_pipe_1_won_and_lost_show_last_90_days(client):
-    f.deal(client, name="Recent win", stage="won", close_date="2026-09-01")  # 90 days before 2026-11-30
+    f.deal(
+        client, name="Recent win", stage="won", close_date="2026-09-01"
+    )  # 90 days before 2026-11-30
     f.deal(client, name="Old win", stage="won", close_date="2026-08-31")
     f.deal(client, name="Old loss", stage="lost", close_date="2026-01-01")
     pipeline = board(client)
@@ -73,9 +82,21 @@ def test_r_pipe_4_drop_into_won_with_hidden_older_deals(client):
 
 def test_move_rejects_bad_input(client):
     deal = f.deal(client)
-    assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "done", "position": 0}).status_code == 422
-    assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "won", "position": -1}).status_code == 422
-    assert client.post("/api/deals/999/move", json={"stage": "won", "position": 0}).status_code == 404
+    assert (
+        client.post(
+            f"/api/deals/{deal['id']}/move", json={"stage": "done", "position": 0}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            f"/api/deals/{deal['id']}/move", json={"stage": "won", "position": -1}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post("/api/deals/999/move", json={"stage": "won", "position": 0}).status_code == 404
+    )
 
 
 def test_r_pipe_5_column_and_board_totals(client):

@@ -7,7 +7,21 @@ import { Money } from "../../ui/common";
 
 type Kpis = Dashboard["kpis"];
 
-function Tile({ label, value, sub, icon, feature = false, testId }: { label: string; value: ReactNode; sub: string; icon: ReactNode; feature?: boolean; testId: string }) {
+function Tile({
+  label,
+  value,
+  sub,
+  icon,
+  feature = false,
+  testId,
+}: {
+  label: string;
+  value: ReactNode;
+  sub: string;
+  icon: ReactNode;
+  feature?: boolean;
+  testId: string;
+}) {
   return (
     <div className={`panel k${feature ? " feature" : ""}`} data-testid={testId}>
       <span className="chip-ic" aria-hidden>
@@ -22,7 +36,8 @@ function Tile({ label, value, sub, icon, feature = false, testId }: { label: str
 
 export function changeOnLastMonth(thisMonth: number, lastMonth: number, now = new Date()): string {
   const name = format(subMonths(now, 1), "MMMM");
-  if (lastMonth === 0) return thisMonth ? `Nothing won in ${name}` : `Nothing won in ${name} either`;
+  if (lastMonth === 0)
+    return thisMonth ? `Nothing won in ${name}` : `Nothing won in ${name} either`;
   const pct = Math.round(((thisMonth - lastMonth) / lastMonth) * 100);
   return `${pct >= 0 ? "+" : ""}${pct}% on ${name}`;
 }

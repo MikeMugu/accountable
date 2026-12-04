@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type FieldValues, FormProvider, type Path, type UseFormReturn } from "react-hook-form";
 
 import { ApiError } from "../../api/client";
@@ -8,6 +8,8 @@ type Props<T extends FieldValues> = {
   onSubmit: (values: T) => Promise<unknown>;
   onCancel: () => void;
   submitLabel?: string;
+  /** The field to focus when the form first shows, so typing can start at once. */
+  initialFocus?: Path<T>;
   children: ReactNode;
 };
 
@@ -15,8 +17,19 @@ type Props<T extends FieldValues> = {
  * Wraps a form: client errors show beside each field and the first invalid field gets
  * the focus; server 422s are mapped onto the same fields (R-REC-1).
  */
-export function RecordForm<T extends FieldValues>({ form, onSubmit, onCancel, submitLabel = "Save", children }: Props<T>) {
+export function RecordForm<T extends FieldValues>({
+  form,
+  onSubmit,
+  onCancel,
+  submitLabel = "Save",
+  initialFocus,
+  children,
+}: Props<T>) {
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialFocus) form.setFocus(initialFocus);
+  }, [form, initialFocus]);
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);

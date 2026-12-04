@@ -21,7 +21,15 @@ export function DealDetail() {
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
-  if (isError) return <EmptyState title="Deal not found">It may have been deleted. <Link className="link" to="/deals">Back to deals</Link></EmptyState>;
+  if (isError)
+    return (
+      <EmptyState title="Deal not found">
+        It may have been deleted.{" "}
+        <Link className="link" to="/deals">
+          Back to deals
+        </Link>
+      </EmptyState>
+    );
   if (isLoading || !deal) return <Loading />;
 
   return (
@@ -30,7 +38,9 @@ export function DealDetail() {
         title={deal.name}
         after={<StagePill stage={deal.stage} />}
         sub={deal.organization?.name ?? "No organization"}
-        actions={<RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        actions={
+          <RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />
+        }
       />
       <div className="record">
         <section className="panel box" aria-label="Details">
@@ -74,7 +84,10 @@ export function DealDetail() {
             </dd>
           </dl>
         </section>
-        <Timeline owner={{ kind: "deals", id: deal.id }} defaults={{ deal_id: deal.id, contact_id: deal.contact_id }} />
+        <Timeline
+          owner={{ kind: "deals", id: deal.id }}
+          defaults={{ deal_id: deal.id, contact_id: deal.contact_id }}
+        />
       </div>
       <DealFormDialog open={dialog === "edit"} onOpenChange={close} deal={deal} />
       {dialog === "delete" ? (

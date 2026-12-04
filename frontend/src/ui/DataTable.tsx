@@ -1,27 +1,12 @@
-import {
-  type ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  type Row,
-  type SortingState,
-  useReactTable,
-} from "@tanstack/react-table";
+import { type Row, type RowData, type SortingState, useTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-declare module "@tanstack/react-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData, TValue> {
-    numeric?: boolean;
-  }
-}
+import { type RecordColumns, recordTableFeatures, type RecordTableFeatures } from "./tableFeatures";
 
-type Props<T> = {
+type Props<T extends RowData> = {
   data: T[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  columns: ColumnDef<T, any>[];
+  columns: RecordColumns<T>;
   /** Matches any searchable text column, ignoring case (R-TBL-1). */
   search: string;
   label: string;
@@ -33,25 +18,37 @@ type Props<T> = {
   initialSort?: SortingState;
 };
 
-function matchesText<T>(row: Row<T>, columnId: string, filter: string): boolean {
+function matchesText<T extends RowData>(
+  row: Row<RecordTableFeatures, T>,
+  columnId: string,
+  filter: string,
+): boolean {
   const value = row.getValue(columnId);
   if (value === null || value === undefined) return false;
   return String(value).toLowerCase().includes(filter.trim().toLowerCase());
 }
 
 /** A sortable, searchable table shared by every record type (R-TBL-1 to R-TBL-4). */
-export function DataTable<T>({ data, columns, search, label, rowName, onOpen, onEdit, onDelete, empty, initialSort = [] }: Props<T>) {
+export function DataTable<T extends RowData>({
+  data,
+  columns,
+  search,
+  label,
+  rowName,
+  onOpen,
+  onEdit,
+  onDelete,
+  empty,
+  initialSort = [],
+}: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSort);
-  const table = useReactTable({
+  const table = useTable({
+    features: recordTableFeatures,
     data,
     columns,
     state: { sorting, globalFilter: search },
     onSortingChange: setSorting,
     globalFilterFn: matchesText,
-    getColumnCanGlobalFilter: (column) => column.columnDef.enableGlobalFilter !== false,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     sortDescFirst: false,
   });
   const rows = table.getRowModel().rows;
@@ -70,12 +67,18 @@ export function DataTable<T>({ data, columns, search, label, rowName, onOpen, on
                     <th
                       key={header.id}
                       className={numeric ? "num-col" : undefined}
-                      aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}
+                      aria-sort={
+                        sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
+                      }
                     >
                       <button type="button" onClick={header.column.getToggleSortingHandler()}>
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {sorted === "asc" ? <ArrowUp size={13} className="sort-arrow" aria-hidden /> : null}
-                        {sorted === "desc" ? <ArrowDown size={13} className="sort-arrow" aria-hidden /> : null}
+                        <table.FlexRender header={header} />
+                        {sorted === "asc" ? (
+                          <ArrowUp size={13} className="sort-arrow" aria-hidden />
+                        ) : null}
+                        {sorted === "desc" ? (
+                          <ArrowDown size={13} className="sort-arrow" aria-hidden />
+                        ) : null}
                       </button>
                     </th>
                   );
@@ -96,9 +99,12 @@ export function DataTable<T>({ data, columns, search, label, rowName, onOpen, on
                   if (e.key === "Enter" && e.target === e.currentTarget) onOpen(row.original);
                 }}
               >
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className={cell.column.columnDef.meta?.numeric ? "num-col" : undefined}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                {row.getAllCells().map((cell) => (
+                  <td
+                    key={cell.id}
+                    className={cell.column.columnDef.meta?.numeric ? "num-col" : undefined}
+                  >
+                    <table.FlexRender cell={cell} />
                   </td>
                 ))}
                 <td className="actions-col">

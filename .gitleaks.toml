@@ -1,0 +1,15 @@
+# Scans the repo with gitleaks' default rules. The git-ignored .env holds real local secrets by
+# design, and the other paths are installed or generated files, not ours.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local secrets file and installed or generated folders"
+paths = [
+  '''(^|[\/])\.env$''',
+  '''(^|[\/])node_modules[\/]''',
+  '''(^|[\/])\.venv[\/]''',
+  '''(^|[\/])\.git[\/]''',
+  '''(^|[\/])(dist|coverage|htmlcov|test-results|playwright-report|data)[\/]''',
+  '''(^|[\/])\.(ruff_cache|pytest_cache)[\/]''',
+]

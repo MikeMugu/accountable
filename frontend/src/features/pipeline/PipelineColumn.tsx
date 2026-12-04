@@ -20,7 +20,10 @@ export function columnDropId(stage: string) {
 
 /** A stage column: a solid header with its figures, its cards and "Add deal" (R-PIPE-5, R-PIPE-7). */
 export function PipelineColumn({ column, deals, onOpen, onAdd }: Props) {
-  const { setNodeRef, isOver } = useDroppable({ id: columnDropId(column.stage), data: { stage: column.stage } });
+  const { setNodeRef, isOver } = useDroppable({
+    id: columnDropId(column.stage),
+    data: { stage: column.stage },
+  });
   return (
     <section
       className={`col ${column.is_open ? "" : "closed"}${isOver ? " over" : ""}`}
@@ -50,7 +53,12 @@ export function PipelineColumn({ column, deals, onOpen, onAdd }: Props) {
           ))}
         </div>
       </SortableContext>
-      <button type="button" className="add" onClick={onAdd} aria-label={`Add deal to ${column.label}`}>
+      <button
+        type="button"
+        className="add"
+        onClick={onAdd}
+        aria-label={`Add deal to ${column.label}`}
+      >
         <Plus size={14} aria-hidden />
         Add deal
       </button>

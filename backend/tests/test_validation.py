@@ -16,8 +16,16 @@ def errors(response):
         ("/api/contacts", {}, "name"),
         ("/api/deals", {"value": 10}, "name"),
         ("/api/deals", {"name": "D"}, "value"),
-        ("/api/activities", {"description": "x", "occurred_at": "2026-11-01T10:00:00Z", "contact_id": 1}, "type"),
-        ("/api/activities", {"type": "note", "occurred_at": "2026-11-01T10:00:00Z", "contact_id": 1}, "description"),
+        (
+            "/api/activities",
+            {"description": "x", "occurred_at": "2026-11-01T10:00:00Z", "contact_id": 1},
+            "type",
+        ),
+        (
+            "/api/activities",
+            {"type": "note", "occurred_at": "2026-11-01T10:00:00Z", "contact_id": 1},
+            "description",
+        ),
         ("/api/activities", {"type": "note", "description": "x", "contact_id": 1}, "occurred_at"),
     ],
 )
@@ -33,14 +41,22 @@ def test_r_rec_1_error_shape_lists_every_field(client):
 
 def test_r_rec_1_required_fields_cannot_be_cleared_on_update(client):
     org = f.org(client)
-    assert errors(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))["name"] == "This field is required"
+    assert (
+        errors(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))["name"]
+        == "This field is required"
+    )
     contact = f.contact(client)
     assert "status" in errors(client.patch(f"/api/contacts/{contact['id']}", json={"status": None}))
 
 
-@pytest.mark.parametrize("email", ["ada", "ada@", "ada@example", "@example.com", "ada @example.com"])
+@pytest.mark.parametrize(
+    "email", ["ada", "ada@", "ada@example", "@example.com", "ada @example.com"]
+)
 def test_r_rec_2_bad_email_is_refused(client, email):
-    assert "valid email" in errors(client.post("/api/contacts", json={"name": "Ada", "email": email}))["email"]
+    assert (
+        "valid email"
+        in errors(client.post("/api/contacts", json={"name": "Ada", "email": email}))["email"]
+    )
 
 
 def test_r_rec_2_good_or_blank_email_is_accepted(client):
@@ -72,7 +88,11 @@ def test_r_rec_3_zero_value_is_allowed(client):
 
 @pytest.mark.parametrize(
     "typed,stored",
-    [("acme.com", "https://acme.com"), ("http://acme.com", "http://acme.com"), ("https://acme.com/x", "https://acme.com/x")],
+    [
+        ("acme.com", "https://acme.com"),
+        ("http://acme.com", "http://acme.com"),
+        ("https://acme.com/x", "https://acme.com/x"),
+    ],
 )
 def test_r_rec_4_website_gets_a_scheme(client, typed, stored):
     assert f.org(client, website=typed)["website"] == stored
@@ -94,16 +114,32 @@ def test_activity_needs_a_contact_or_a_deal(client):
 def test_activity_cannot_lose_both_links(client):
     contact = f.contact(client)
     act = f.activity(client, contact_id=contact["id"])
-    assert "contact_id" in errors(client.patch(f"/api/activities/{act['id']}", json={"contact_id": None}))
+    assert "contact_id" in errors(
+        client.patch(f"/api/activities/{act['id']}", json={"contact_id": None})
+    )
 
 
 def test_links_must_exist(client):
-    assert "organization_id" in errors(client.post("/api/contacts", json={"name": "A", "organization_id": 999}))
-    assert "contact_id" in errors(client.post("/api/deals", json={"name": "D", "value": 1, "contact_id": 999}))
+    assert "organization_id" in errors(
+        client.post("/api/contacts", json={"name": "A", "organization_id": 999})
+    )
+    assert "contact_id" in errors(
+        client.post("/api/deals", json={"name": "D", "value": 1, "contact_id": 999})
+    )
     assert "deal_id" in errors(
-        client.post("/api/activities", json={"type": "note", "description": "x", "occurred_at": "2026-11-01T10:00:00Z", "deal_id": 999})
+        client.post(
+            "/api/activities",
+            json={
+                "type": "note",
+                "description": "x",
+                "occurred_at": "2026-11-01T10:00:00Z",
+                "deal_id": 999,
+            },
+        )
     )
 
 
 def test_unknown_fields_are_refused(client):
-    assert "colour" in errors(client.post("/api/organizations", json={"name": "A", "colour": "red"}))
+    assert "colour" in errors(
+        client.post("/api/organizations", json={"name": "A", "colour": "red"})
+    )

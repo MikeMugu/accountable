@@ -2,7 +2,11 @@ from . import factories as f
 
 
 def timeline_ids(client, kind, record_id):
-    return [e["id"] for e in client.get(f"/api/{kind}/{record_id}/timeline").json() if e["kind"] == "activity"]
+    return [
+        e["id"]
+        for e in client.get(f"/api/{kind}/{record_id}/timeline").json()
+        if e["kind"] == "activity"
+    ]
 
 
 def test_r_del_1_and_2_organization_delete_keeps_contacts_and_deals(client):
@@ -11,7 +15,9 @@ def test_r_del_1_and_2_organization_delete_keeps_contacts_and_deals(client):
     f.contact(client, organization_id=org["id"])
     deal = f.deal(client, organization_id=org["id"])
     assert client.get(f"/api/organizations/{org['id']}/delete-preview").json() == {
-        "contacts": 2, "deals": 1, "activities": None,
+        "contacts": 2,
+        "deals": 1,
+        "activities": None,
     }
     client.delete(f"/api/organizations/{org['id']}")
     assert client.get(f"/api/contacts/{contact['id']}").json()["organization_id"] is None
@@ -26,7 +32,9 @@ def test_r_del_3_contact_delete_keeps_deals_and_removes_activities(client):
     shared = f.activity(client, contact_id=contact["id"], deal_id=other_deal["id"])
     deal_only = f.activity(client, deal_id=other_deal["id"])
     assert client.get(f"/api/contacts/{contact['id']}/delete-preview").json() == {
-        "contacts": None, "deals": 1, "activities": 2,
+        "contacts": None,
+        "deals": 1,
+        "activities": 2,
     }
     client.delete(f"/api/contacts/{contact['id']}")
     assert client.get(f"/api/deals/{deal['id']}").json()["contact_id"] is None

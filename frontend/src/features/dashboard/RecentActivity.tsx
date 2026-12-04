@@ -16,7 +16,11 @@ export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
       ) : (
         <div className="feed">
           {entries.map((e) => {
-            const record = e.deal ? { to: `/deals/${e.deal.id}`, name: e.deal.name } : e.contact ? { to: `/contacts/${e.contact.id}`, name: e.contact.name } : null;
+            const record = e.deal
+              ? { to: `/deals/${e.deal.id}`, name: e.deal.name }
+              : e.contact
+                ? { to: `/contacts/${e.contact.id}`, name: e.contact.name }
+                : null;
             const who = e.deal && e.contact && e.kind === "activity" ? `${e.contact.name} · ` : "";
             return (
               <div className="it" key={e.key} data-testid="recent-entry">

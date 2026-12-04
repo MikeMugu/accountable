@@ -12,7 +12,14 @@ export type FunnelRow = FunnelStage & {
   carried: number | null;
 };
 
-export const FUNNEL = { width: 460, funnelWidth: 270, rowHeight: 50, gap: 4, minWidth: 70, taper: 0.72 };
+export const FUNNEL = {
+  width: 460,
+  funnelWidth: 270,
+  rowHeight: 50,
+  gap: 4,
+  minWidth: 70,
+  taper: 0.72,
+};
 
 /**
  * Stacked trapezoids: each segment's top edge is as wide as its value and its bottom edge as
@@ -45,7 +52,13 @@ export function SalesFunnel({ stages }: { stages: FunnelStage[] }) {
   const height = rows.length * (g.rowHeight + g.gap) - g.gap;
   const labelX = g.funnelWidth + 26;
   return (
-    <svg viewBox={`0 0 ${g.width} ${height}`} width="100%" role="img" aria-label="Sales funnel" style={{ display: "block", overflow: "visible" }}>
+    <svg
+      viewBox={`0 0 ${g.width} ${height}`}
+      width="100%"
+      role="img"
+      aria-label="Sales funnel"
+      style={{ display: "block", overflow: "visible" }}
+    >
       {rows.map((r, i) => (
         <g key={r.stage} data-testid={`funnel-${r.stage}`}>
           <title>{`${STAGE_LABELS[r.stage]}: ${shortMoney(r.value)} from ${r.count} deals`}</title>
@@ -57,22 +70,43 @@ export function SalesFunnel({ stages }: { stages: FunnelStage[] }) {
             x={cx}
             y={r.y0 + g.rowHeight / 2 + 5}
             textAnchor="middle"
-            style={{ font: "600 14px var(--font-mono)", fill: r.stage === "negotiation" ? "var(--white)" : "var(--midnight)" }}
+            style={{
+              font: "600 14px var(--font-mono)",
+              fill: r.stage === "negotiation" ? "var(--white)" : "var(--midnight)",
+            }}
           >
             {shortMoney(r.value)}
           </text>
-          <text x={labelX} y={r.y0 + 21} style={{ font: "600 13px var(--font-sans)", fill: "var(--midnight)" }}>
+          <text
+            x={labelX}
+            y={r.y0 + 21}
+            style={{ font: "600 13px var(--font-sans)", fill: "var(--midnight)" }}
+          >
             {STAGE_LABELS[r.stage]}
           </text>
-          <text x={labelX} y={r.y0 + 38} style={{ font: "12px var(--font-mono)", fill: "var(--ink-muted)" }}>
+          <text
+            x={labelX}
+            y={r.y0 + 38}
+            style={{ font: "12px var(--font-mono)", fill: "var(--ink-muted)" }}
+          >
             {r.count} {r.count === 1 ? "deal" : "deals"}
           </text>
           {i > 0 && r.carried !== null ? (
             <>
-              <text x={g.width} y={r.y0 + 21} textAnchor="end" style={{ font: "600 12px var(--font-mono)", fill: "var(--sea-green-ink)" }}>
+              <text
+                x={g.width}
+                y={r.y0 + 21}
+                textAnchor="end"
+                style={{ font: "600 12px var(--font-mono)", fill: "var(--sea-green-ink)" }}
+              >
                 {r.carried}%
               </text>
-              <text x={g.width} y={r.y0 + 38} textAnchor="end" style={{ font: "11px var(--font-sans)", fill: "var(--ink-faint)" }}>
+              <text
+                x={g.width}
+                y={r.y0 + 38}
+                textAnchor="end"
+                style={{ font: "11px var(--font-sans)", fill: "var(--ink-faint)" }}
+              >
                 of {STAGE_LABELS[rows[i - 1]!.stage]}
               </text>
             </>

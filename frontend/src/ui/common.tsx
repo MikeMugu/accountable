@@ -3,7 +3,15 @@ import type { ReactNode } from "react";
 import { money, shortMoney } from "../lib/format";
 
 /** An amount with its currency. Short amounts show the full one in a tooltip. */
-export function Money({ value, short = false, className }: { value: number; short?: boolean; className?: string }) {
+export function Money({
+  value,
+  short = false,
+  className,
+}: {
+  value: number;
+  short?: boolean;
+  className?: string;
+}) {
   return (
     <span className={`num ${className ?? ""}`} title={short ? money(value) : undefined}>
       {short ? shortMoney(value) : money(value)}
@@ -11,7 +19,17 @@ export function Money({ value, short = false, className }: { value: number; shor
   );
 }
 
-export function PageHeader({ title, sub, actions, after }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; after?: ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  actions,
+  after,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+  after?: ReactNode;
+}) {
   return (
     <div className="title">
       <div>

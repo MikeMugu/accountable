@@ -8,11 +8,19 @@ from . import factories as f
 
 
 def stage_events(client, deal_id):
-    return [e["text"] for e in client.get(f"/api/deals/{deal_id}/timeline").json() if e["kind"] == "event"]
+    return [
+        e["text"]
+        for e in client.get(f"/api/deals/{deal_id}/timeline").json()
+        if e["kind"] == "event"
+    ]
 
 
 def contact_events(client, contact_id):
-    return [e["text"] for e in client.get(f"/api/contacts/{contact_id}/timeline").json() if e["kind"] == "event"]
+    return [
+        e["text"]
+        for e in client.get(f"/api/contacts/{contact_id}/timeline").json()
+        if e["kind"] == "event"
+    ]
 
 
 def status(client, contact_id):
@@ -31,23 +39,35 @@ def test_r_stg_1_probability_resets_on_stage_change(client, how):
 
 def test_r_stg_1_probability_typed_in_the_same_edit_is_kept(client):
     deal = f.deal(client)
-    assert f.patch(client, f"/api/deals/{deal['id']}", stage="proposal", probability=40)["probability"] == 40
+    assert (
+        f.patch(client, f"/api/deals/{deal['id']}", stage="proposal", probability=40)["probability"]
+        == 40
+    )
 
 
 def test_r_stg_2_hand_set_probability_survives_other_edits(client):
     deal = f.deal(client, stage="proposal")
     f.patch(client, f"/api/deals/{deal['id']}", probability=42)
     assert f.patch(client, f"/api/deals/{deal['id']}", name="Renamed", value=5)["probability"] == 42
-    assert f.patch(client, f"/api/deals/{deal['id']}", stage="proposal", probability=42)["probability"] == 42
+    assert (
+        f.patch(client, f"/api/deals/{deal['id']}", stage="proposal", probability=42)["probability"]
+        == 42
+    )
 
 
 def test_r_stg_3_stage_change_entry(client):
     deal = f.deal(client, stage="proposal")
     f.move(client, deal["id"], "negotiation")
     f.patch(client, f"/api/deals/{deal['id']}", stage="lost")
-    assert stage_events(client, deal["id"]) == ["Moved from Negotiation to Lost", "Moved from Proposal to Negotiation"]
+    assert stage_events(client, deal["id"]) == [
+        "Moved from Negotiation to Lost",
+        "Moved from Proposal to Negotiation",
+    ]
     recent = client.get("/api/dashboard").json()["recent"]
-    assert recent[0]["text"] == "Moved from Negotiation to Lost" and recent[0]["deal"]["id"] == deal["id"]
+    assert (
+        recent[0]["text"] == "Moved from Negotiation to Lost"
+        and recent[0]["deal"]["id"] == deal["id"]
+    )
 
 
 def test_r_stg_3_no_entry_when_stage_is_unchanged(client):
@@ -92,7 +112,10 @@ def test_r_stg_5_close_date_set_on_close(client, close_date, expected, stage):
 def test_r_stg_5_close_date_can_be_edited_afterwards(client):
     deal = f.deal(client)
     f.move(client, deal["id"], "won")
-    assert f.patch(client, f"/api/deals/{deal['id']}", close_date="2026-11-02")["close_date"] == "2026-11-02"
+    assert (
+        f.patch(client, f"/api/deals/{deal['id']}", close_date="2026-11-02")["close_date"]
+        == "2026-11-02"
+    )
 
 
 def test_r_stg_6_is_late_boundaries():
@@ -118,7 +141,10 @@ def test_r_stg_7_leaving_won_reverts_the_contact(client):
     f.move(client, deal["id"], "won")
     f.move(client, deal["id"], "negotiation")
     assert status(client, contact["id"]) == "qualified"
-    assert contact_events(client, contact["id"])[0] == "No longer a customer (deal reopened: Acme renewal)"
+    assert (
+        contact_events(client, contact["id"])[0]
+        == "No longer a customer (deal reopened: Acme renewal)"
+    )
     after = client.get(f"/api/deals/{deal['id']}").json()
     assert after["close_date"] == "2026-11-30" and after["furthest_stage"] == "negotiation"
 
@@ -187,7 +213,12 @@ def test_furthest_stage_only_moves_forward(client):
 
 @pytest.mark.parametrize(
     "current,new,expected",
-    [("new", "proposal", "proposal"), ("proposal", "new", "proposal"), ("qualified", "won", "negotiation"), ("qualified", "lost", "qualified")],
+    [
+        ("new", "proposal", "proposal"),
+        ("proposal", "new", "proposal"),
+        ("qualified", "won", "negotiation"),
+        ("qualified", "lost", "qualified"),
+    ],
 )
 def test_next_furthest(current, new, expected):
     assert next_furthest(current, new) == expected

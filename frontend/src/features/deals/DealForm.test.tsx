@@ -9,10 +9,31 @@ import { DealFields, groupContacts } from "./DealForm";
 
 const stamp = { created_at: "", updated_at: "" };
 const org = (id: number, name: string): OrganizationRow => ({
-  id, name, website: null, industry: null, notes: null, contact_count: 0, open_deal_count: 0, open_value: 0, ...stamp,
+  id,
+  name,
+  website: null,
+  industry: null,
+  notes: null,
+  contact_count: 0,
+  open_deal_count: 0,
+  open_value: 0,
+  ...stamp,
 });
-const contact = (id: number, name: string, organization_id: number | null, organization_name: string | null): ContactRow => ({
-  id, name, email: null, phone: null, job_title: null, status: "lead", organization_id, organization_name, ...stamp,
+const contact = (
+  id: number,
+  name: string,
+  organization_id: number | null,
+  organization_name: string | null,
+): ContactRow => ({
+  id,
+  name,
+  email: null,
+  phone: null,
+  job_title: null,
+  status: "lead",
+  organization_id,
+  organization_name,
+  ...stamp,
 });
 
 const organizations = [org(1, "Acme"), org(2, "Bluefin")];
@@ -24,11 +45,20 @@ const contacts = [
 ];
 
 function renderForm(defaults = {}) {
-  return renderWithApp(<DealFields organizations={organizations} contacts={contacts} onDone={vi.fn()} defaults={defaults} />);
+  return renderWithApp(
+    <DealFields
+      organizations={organizations}
+      contacts={contacts}
+      onDone={vi.fn()}
+      defaults={defaults}
+    />,
+  );
 }
 
 const optionLabels = (select: HTMLElement, group: string) =>
-  within(within(select).getByRole("group", { name: group })).getAllByRole("option").map((o) => o.textContent);
+  within(within(select).getByRole("group", { name: group }))
+    .getAllByRole("option")
+    .map((o) => o.textContent);
 
 describe("DealForm", () => {
   it("R-REC-6: lists the contacts at the chosen organization first, and anyone can still be picked", async () => {
@@ -76,7 +106,13 @@ describe("DealForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]!.body).toEqual({
-      name: "Renewal", stage: "new", value: 12500, probability: 5, close_date: null, organization_id: null, contact_id: null,
+      name: "Renewal",
+      stage: "new",
+      value: 12500,
+      probability: 5,
+      close_date: null,
+      organization_id: null,
+      contact_id: null,
     });
   });
 

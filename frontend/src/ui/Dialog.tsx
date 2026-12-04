@@ -21,7 +21,9 @@ export function Dialog({ open, onOpenChange, title, description, narrow, childre
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <RadixDialog.Title>{title}</RadixDialog.Title>
-          {description ? <RadixDialog.Description className="d-desc">{description}</RadixDialog.Description> : null}
+          {description ? (
+            <RadixDialog.Description className="d-desc">{description}</RadixDialog.Description>
+          ) : null}
           {children}
         </RadixDialog.Content>
       </RadixDialog.Portal>

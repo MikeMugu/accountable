@@ -43,14 +43,13 @@ export function PipelinePage() {
   };
   const [activeId, setActiveId] = useState<number | null>(null);
   const recentlyDragged = useRef(false);
-  const dataRef = useRef(data);
-  dataRef.current = data;
 
   /** Left and Right move a card to the next column, at about the same height; Up and Down move it within its column. */
   const columnKeys: KeyboardCoordinateGetter = (event, args) => {
-    if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return sortableKeyboardCoordinates(event, args);
+    if (event.code !== "ArrowLeft" && event.code !== "ArrowRight")
+      return sortableKeyboardCoordinates(event, args);
     event.preventDefault();
-    const board = layoutRef.current ?? (dataRef.current ? layoutOf(dataRef.current) : null);
+    const board = layoutRef.current ?? (data ? layoutOf(data) : null);
     const id = Number(args.active);
     const from = board ? columnOf(board, id) : undefined;
     if (!board || !from) return undefined;
@@ -78,7 +77,8 @@ export function PipelinePage() {
   const latest = () => layoutRef.current ?? layoutOf(data!);
 
   function containerOf(id: string | number, within: Layout = latest()): Stage | undefined {
-    if (typeof id === "string" && id.startsWith("column-")) return id.slice("column-".length) as Stage;
+    if (typeof id === "string" && id.startsWith("column-"))
+      return id.slice("column-".length) as Stage;
     return columnOf(within, Number(id));
   }
 
@@ -113,7 +113,9 @@ export function PipelinePage() {
       }
       const deal = dealsById.get(id);
       const position = finalLayout[to].indexOf(id);
-      const original = data!.columns.find((c) => c.stage === deal?.stage)?.deals.findIndex((d) => d.id === id);
+      const original = data!.columns
+        .find((c) => c.stage === deal?.stage)
+        ?.deals.findIndex((d) => d.id === id);
       if (deal && (deal.stage !== to || position !== original)) move({ id, stage: to, position });
     }
     recentlyDragged.current = true;
@@ -132,7 +134,10 @@ export function PipelinePage() {
 
   return (
     <>
-      <PageHeader title="Pipeline" sub="Drag a card to change its stage or its place in a column." />
+      <PageHeader
+        title="Pipeline"
+        sub="Drag a card to change its stage or its place in a column."
+      />
       <section className="panel summary" aria-label="Open pipeline">
         <div className="row">
           <div className="big">
@@ -148,7 +153,9 @@ export function PipelinePage() {
             </div>
           </div>
           <div className="bar-wrap">
-            <StageBar segments={openStages.map((c) => ({ stage: c.stage, value: c.total_value }))} />
+            <StageBar
+              segments={openStages.map((c) => ({ stage: c.stage, value: c.total_value }))}
+            />
           </div>
         </div>
       </section>
@@ -170,7 +177,8 @@ export function PipelinePage() {
           }}
           accessibility={{
             screenReaderInstructions: {
-              draggable: "To pick up a deal, press Space. Use the arrow keys to move it, Space to drop it, or Escape to cancel. Press Enter to open it.",
+              draggable:
+                "To pick up a deal, press Space. Use the arrow keys to move it, Space to drop it, or Escape to cancel. Press Enter to open it.",
             },
           }}
         >

@@ -15,9 +15,13 @@ def _ref(row: Any, prefix: str) -> dict[str, Any] | None:
     return {"id": row[f"{prefix}_id"], "name": row[f"{prefix}_name"]}
 
 
-def event_text(kind: str, from_stage: str | None, to_stage: str | None, deal_name: str | None) -> str:
+def event_text(
+    kind: str, from_stage: str | None, to_stage: str | None, deal_name: str | None
+) -> str:
     deal = deal_name or "a deleted deal"
     if kind == "stage_changed":
+        if from_stage is None or to_stage is None:
+            raise ValueError("A stage change needs both stages")
         return f"Moved from {LABELS[from_stage]} to {LABELS[to_stage]}"
     if kind == "became_customer":
         return f"Became a customer (deal: {deal})"
@@ -107,7 +111,9 @@ def for_deal(conn: Connection, deal_id: int) -> list[dict[str, Any]]:
 
 def recent(conn: Connection, limit: int = 10) -> list[dict[str, Any]]:
     """The newest activities and system entries across everything (R-DASH-7)."""
-    newest_first = lambda table: (table.c.occurred_at.desc(), table.c.id.desc())  # noqa: E731
-    acts = conn.execute(_activities_query().order_by(*newest_first(activities)).limit(limit)).mappings()
+    newest_first = lambda table: (table.c.occurred_at.desc(), table.c.id.desc())
+    acts = conn.execute(
+        _activities_query().order_by(*newest_first(activities)).limit(limit)
+    ).mappings()
     evts = conn.execute(_events_query().order_by(*newest_first(events)).limit(limit)).mappings()
     return _merge(acts, evts, limit)

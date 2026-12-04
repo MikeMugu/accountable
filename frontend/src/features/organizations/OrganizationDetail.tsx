@@ -24,15 +24,31 @@ export function OrganizationDetail() {
   const [dialog, setDialog] = useState<"edit" | "delete" | "contact" | "deal" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
 
-  if (isError) return <EmptyState title="Organization not found">It may have been deleted. <Link className="link" to="/organizations">Back to organizations</Link></EmptyState>;
+  if (isError)
+    return (
+      <EmptyState title="Organization not found">
+        It may have been deleted.{" "}
+        <Link className="link" to="/organizations">
+          Back to organizations
+        </Link>
+      </EmptyState>
+    );
   if (isLoading || !org) return <Loading />;
 
   return (
     <>
       <PageHeader
         title={org.name}
-        sub={[org.industry, plural(org.contacts.length, "contact"), plural(org.deals.length, "deal")].filter(Boolean).join(" · ")}
-        actions={<RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        sub={[
+          org.industry,
+          plural(org.contacts.length, "contact"),
+          plural(org.deals.length, "deal"),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={
+          <RecordActions onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />
+        }
       />
       <div className="record">
         <section className="panel box" aria-label="Details">
@@ -60,7 +76,11 @@ export function OrganizationDetail() {
           <section className="panel box" aria-label="Contacts">
             <div className="bh">
               <h2>Contacts</h2>
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => setDialog("contact")}>
+              <button
+                type="button"
+                className="btn btn-quiet btn-sm"
+                onClick={() => setDialog("contact")}
+              >
                 <Plus size={14} aria-hidden />
                 Add contact
               </button>
@@ -84,7 +104,11 @@ export function OrganizationDetail() {
           <section className="panel box" aria-label="Deals">
             <div className="bh">
               <h2>Deals</h2>
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => setDialog("deal")}>
+              <button
+                type="button"
+                className="btn btn-quiet btn-sm"
+                onClick={() => setDialog("deal")}
+              >
                 <Plus size={14} aria-hidden />
                 Add deal
               </button>
@@ -110,7 +134,11 @@ export function OrganizationDetail() {
       </div>
       <OrganizationFormDialog open={dialog === "edit"} onOpenChange={close} organization={org} />
       <ContactFormDialog open={dialog === "contact"} onOpenChange={close} organizationId={org.id} />
-      <DealFormDialog open={dialog === "deal"} onOpenChange={close} defaults={{ organization_id: org.id }} />
+      <DealFormDialog
+        open={dialog === "deal"}
+        onOpenChange={close}
+        defaults={{ organization_id: org.id }}
+      />
       {dialog === "delete" ? (
         <ConfirmDelete
           open

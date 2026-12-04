@@ -3,23 +3,27 @@
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy import Connection, delete, func, select, update
 
 from .. import schemas
 from ..stages import OPEN_STAGES
 from ..tables import contacts, deals, organizations
 from . import contacts as contacts_service
 from . import deals as deals_service
-from .common import count, get_row
+from .common import count, get_row, insert_row
 
 
 def list_all(conn: Connection) -> list[dict[str, Any]]:
     contact_count = (
-        select(func.count()).where(contacts.c.organization_id == organizations.c.id).scalar_subquery()
+        select(func.count())
+        .where(contacts.c.organization_id == organizations.c.id)
+        .scalar_subquery()
     )
     open_deals = (deals.c.organization_id == organizations.c.id) & deals.c.stage.in_(OPEN_STAGES)
     open_deal_count = select(func.count()).where(open_deals).scalar_subquery()
-    open_value = select(func.coalesce(func.sum(deals.c.value), 0)).where(open_deals).scalar_subquery()
+    open_value = (
+        select(func.coalesce(func.sum(deals.c.value), 0)).where(open_deals).scalar_subquery()
+    )
     query = select(
         organizations,
         contact_count.label("contact_count"),
@@ -37,7 +41,7 @@ def get(conn: Connection, org_id: int, today: date) -> dict[str, Any]:
 
 
 def create(conn: Connection, data: schemas.OrganizationCreate, today: date) -> dict[str, Any]:
-    org_id = conn.execute(insert(organizations).values(**data.model_dump())).inserted_primary_key[0]
+    org_id = insert_row(conn, organizations, data.model_dump())
     return get(conn, org_id, today)
 
 

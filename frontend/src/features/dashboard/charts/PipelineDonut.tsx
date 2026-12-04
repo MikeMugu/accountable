@@ -35,10 +35,20 @@ export function PipelineDonut({ stages, onOpen }: { stages: Segment[]; onOpen: (
               <Cell key={s.stage} fill={STAGE_COLORS[s.stage]} />
             ))}
           </Pie>
-          <text x={95} y={91} textAnchor="middle" style={{ font: "600 18px var(--font-mono)", fill: "var(--midnight)" }}>
+          <text
+            x={95}
+            y={91}
+            textAnchor="middle"
+            style={{ font: "600 18px var(--font-mono)", fill: "var(--midnight)" }}
+          >
             {shortMoney(total)}
           </text>
-          <text x={95} y={109} textAnchor="middle" style={{ font: "11px var(--font-sans)", fill: "var(--ink-muted)" }}>
+          <text
+            x={95}
+            y={109}
+            textAnchor="middle"
+            style={{ font: "11px var(--font-sans)", fill: "var(--ink-muted)" }}
+          >
             open value
           </text>
         </PieChart>
@@ -48,7 +58,10 @@ export function PipelineDonut({ stages, onOpen }: { stages: Segment[]; onOpen: (
           <div key={s.stage} className="row">
             <i className="dot" style={{ background: STAGE_COLORS[s.stage] }} />
             <span className="nm">
-              {STAGE_LABELS[s.stage]} <span className="muted num" style={{ fontSize: 12 }}>{s.count}</span>
+              {STAGE_LABELS[s.stage]}{" "}
+              <span className="muted num" style={{ fontSize: 12 }}>
+                {s.count}
+              </span>
             </span>
             <span>
               <div className="vv">{shortMoney(s.value)}</div>

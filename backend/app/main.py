@@ -1,6 +1,6 @@
 """The FastAPI app: routers, error shapes, CORS and seeding a new database on startup."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Any
@@ -62,7 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = make_engine(settings.database_url)
 
     @asynccontextmanager
-    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         if not has_schema(engine):  # R-RUN-3: a new database starts with the sample data
             from .seed import reset_and_seed
 

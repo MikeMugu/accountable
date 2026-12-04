@@ -12,7 +12,10 @@ import { useToast } from "../../ui/Toast";
 import { useOrganizations } from "../organizations/api";
 import { useSaveContact } from "./api";
 
-type Editable = Pick<ContactRow, "id" | "name" | "email" | "phone" | "job_title" | "status" | "organization_id">;
+type Editable = Pick<
+  ContactRow,
+  "id" | "name" | "email" | "phone" | "job_title" | "status" | "organization_id"
+>;
 
 type Props = {
   open: boolean;
@@ -23,20 +26,36 @@ type Props = {
 
 export function ContactFormDialog({ open, onOpenChange, contact, organizationId }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={contact ? "Edit contact" : "Add contact"}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={contact ? "Edit contact" : "Add contact"}
+    >
       <Body contact={contact} organizationId={organizationId} onDone={() => onOpenChange(false)} />
     </Dialog>
   );
 }
 
-function Body(props: { contact?: Editable | null; organizationId?: number | null; onDone: () => void }) {
+function Body(props: {
+  contact?: Editable | null;
+  organizationId?: number | null;
+  onDone: () => void;
+}) {
   // Wait for the options, so the select can show the saved value.
   const organizations = useOrganizations();
   if (!organizations.data) return <Loading />;
   return <Fields {...props} />;
 }
 
-function Fields({ contact, organizationId, onDone }: { contact?: Editable | null; organizationId?: number | null; onDone: () => void }) {
+function Fields({
+  contact,
+  organizationId,
+  onDone,
+}: {
+  contact?: Editable | null;
+  organizationId?: number | null;
+  onDone: () => void;
+}) {
   const save = useSaveContact();
   const toast = useToast();
   const organizations = useOrganizations();
@@ -54,6 +73,7 @@ function Fields({ contact, organizationId, onDone }: { contact?: Editable | null
   return (
     <RecordForm
       form={form}
+      initialFocus="name"
       onCancel={onDone}
       onSubmit={async (values) => {
         await save.mutateAsync({ id: contact?.id, payload: toContactPayload(values) });
@@ -62,7 +82,7 @@ function Fields({ contact, organizationId, onDone }: { contact?: Editable | null
       }}
     >
       <div className="form-grid">
-        <TextField name="name" label="Name" autoFocus />
+        <TextField name="name" label="Name" />
         <SelectField name="status" label="Status">
           {STATUSES.map((s) => (
             <option key={s} value={s}>
