@@ -59,7 +59,7 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--sea-mist);
+  background: var(--divider);
 }
 
 .col {
@@ -126,7 +126,7 @@
   cursor: grab;
 }
 .card-slot:focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .card {
@@ -182,7 +182,7 @@
   height: 22px;
   border-radius: 50%;
   background: var(--quiet);
-  color: var(--midnight);
+  color: var(--ink);
   font: 600 10px var(--font-sans);
   display: grid;
   place-items: center;
@@ -201,7 +201,7 @@
 .probbar i {
   display: block;
   height: 100%;
-  background: var(--midnight);
+  background: var(--ink);
   opacity: 0.35;
 }
 .add {
@@ -221,5 +221,5 @@
 }
 .add:hover {
   background: var(--panel);
-  color: var(--midnight);
+  color: var(--ink);
 }

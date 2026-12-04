@@ -64,7 +64,7 @@ export function RevenueLine({ months }: { months: Point[] }) {
           <Tooltip
             content={<Tip />}
             defaultIndex={months.length - 1}
-            cursor={{ stroke: "var(--sea-mist)" }}
+            cursor={{ stroke: "var(--divider)" }}
           />
           <Area
             type="monotone"
@@ -72,11 +72,11 @@ export function RevenueLine({ months }: { months: Point[] }) {
             stroke="var(--sea-green-ink)"
             strokeWidth={2.5}
             fill="url(#revenueFill)"
-            dot={{ r: 3.5, fill: "var(--white)", stroke: "var(--sea-green-ink)", strokeWidth: 2 }}
+            dot={{ r: 3.5, fill: "var(--panel)", stroke: "var(--sea-green-ink)", strokeWidth: 2 }}
             activeDot={{
               r: 5,
               fill: "var(--sea-green-ink)",
-              stroke: "var(--white)",
+              stroke: "var(--panel)",
               strokeWidth: 2,
             }}
             isAnimationActive={false}

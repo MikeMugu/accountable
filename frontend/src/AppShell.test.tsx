@@ -51,6 +51,19 @@ describe("AppShell", () => {
     expect(location()).toHaveTextContent(/^\/$/);
   });
 
+  it("R-THEME-2: has the light/dark toggle in the top bar, between search and Add deal, on every route", () => {
+    for (const route of ["/", "/pipeline", "/deals/4", "/contacts", "/organizations/1"]) {
+      const { unmount } = renderShell(route);
+      const toggle = within(screen.getByRole("banner")).getByRole("button", {
+        name: "Switch to dark mode",
+      });
+      const addDeal = screen.getByRole("button", { name: "Add deal" });
+      expect(search().compareDocumentPosition(toggle)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(toggle.compareDocumentPosition(addDeal)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      unmount();
+    }
+  });
+
   it("opens the deal form from Add deal", async () => {
     mockApi({ "GET /api/organizations": [], "GET /api/contacts": [] });
     renderShell();

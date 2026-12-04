@@ -39,7 +39,7 @@ export function PipelineDonut({ stages, onOpen }: { stages: Segment[]; onOpen: (
             x={95}
             y={91}
             textAnchor="middle"
-            style={{ font: "600 18px var(--font-mono)", fill: "var(--midnight)" }}
+            style={{ font: "600 18px var(--font-mono)", fill: "var(--ink)" }}
           >
             {shortMoney(total)}
           </text>

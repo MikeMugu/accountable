@@ -21,7 +21,7 @@ a {
 }
 a.link,
 .link {
-  color: var(--cerulean);
+  color: var(--link);
 }
 a.link:hover {
   text-decoration: underline;
@@ -31,7 +31,7 @@ button {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 h1,
@@ -89,7 +89,7 @@ h3 {
   font-weight: 600;
   font-size: 16px;
   letter-spacing: -0.02em;
-  color: var(--midnight);
+  color: var(--ink);
 }
 .logo svg {
   display: block;
@@ -123,15 +123,15 @@ h3 {
   transition: color 120ms;
 }
 .nav-item:hover {
-  color: var(--midnight);
+  color: var(--ink);
   background: var(--page);
 }
 .nav-item:hover svg {
   color: var(--ink-muted);
 }
 .nav-item.active {
-  background: var(--midnight-tint);
-  color: var(--midnight);
+  background: var(--ink-tint);
+  color: var(--ink);
   font-weight: 600;
 }
 .nav-item.active svg {
@@ -157,7 +157,7 @@ h3 {
 }
 .topbar .search:focus-within {
   background: var(--panel);
-  box-shadow: inset 0 0 0 2px var(--cerulean);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 .topbar .search input::placeholder {
   color: var(--ink-faint);
@@ -174,6 +174,10 @@ h3 {
 .topbar .search:focus-within .shortcut {
   visibility: hidden;
 }
+.topbar .theme-toggle {
+  width: 34px;
+  height: 34px;
+}
 .topbar .btn {
   height: 34px;
 }
@@ -189,7 +193,7 @@ h3 {
 .title h1 {
   font: 600 28px/1.2 var(--font-sans);
   letter-spacing: -0.02em;
-  color: var(--midnight);
+  color: var(--ink);
 }
 .title .sub {
   color: var(--ink-muted);
@@ -232,14 +236,14 @@ h3 {
 }
 .btn-quiet {
   background: var(--quiet);
-  color: var(--midnight);
+  color: var(--ink);
 }
 .btn-ghost {
   background: transparent;
   color: var(--ink-muted);
 }
 .btn-ghost:hover {
-  color: var(--midnight);
+  color: var(--ink);
   background: var(--page);
 }
 .btn-danger {
@@ -264,7 +268,7 @@ h3 {
 }
 .icon-btn:hover {
   background: var(--page);
-  color: var(--midnight);
+  color: var(--ink);
 }
 .icon-btn.danger:hover {
   color: var(--raspberry-ink);
@@ -293,7 +297,7 @@ h3 {
   width: 100%;
 }
 .search:focus-within {
-  box-shadow: inset 0 0 0 2px var(--cerulean);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 .input,
 .select,
@@ -318,7 +322,7 @@ h3 {
 .select:focus,
 .textarea:focus {
   outline: 0;
-  box-shadow: inset 0 0 0 2px var(--cerulean);
+  box-shadow: inset 0 0 0 2px var(--focus);
 }
 .input[aria-invalid="true"],
 .select[aria-invalid="true"],
@@ -385,7 +389,7 @@ h3 {
 }
 .seg button[aria-pressed="true"] {
   background: var(--panel);
-  color: var(--midnight);
+  color: var(--ink);
   box-shadow: var(--shadow-panel);
 }
 
@@ -416,7 +420,7 @@ h3 {
 }
 .stage-negotiation {
   background: var(--cerulean-tint);
-  color: var(--cerulean);
+  color: var(--cerulean-ink);
 }
 .stage-won {
   background: var(--raspberry-tint);
@@ -478,7 +482,7 @@ table.data th button {
   gap: 4px;
 }
 table.data th button:focus-visible {
-  outline: 2px solid var(--cerulean);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -522,7 +526,7 @@ tr:focus-within .row-actions {
   opacity: 1;
 }
 .sort-arrow {
-  color: var(--midnight);
+  color: var(--ink);
 }
 
 /* Empty state */
@@ -533,7 +537,7 @@ tr:focus-within .row-actions {
 }
 .empty .e-title {
   font: 400 26px var(--font-serif);
-  color: var(--midnight);
+  color: var(--ink);
   margin-bottom: 6px;
 }
 
@@ -592,8 +596,8 @@ tr:focus-within .row-actions {
   z-index: 60;
 }
 .toast {
-  background: var(--midnight);
-  color: var(--white);
+  background: var(--tooltip);
+  color: var(--tooltip-ink);
   padding: 10px 16px;
   border-radius: 10px;
   box-shadow: var(--shadow-lift);
@@ -601,6 +605,7 @@ tr:focus-within .row-actions {
 }
 .toast.error {
   background: var(--raspberry);
+  color: var(--white);
 }
 
 /* Global search */
@@ -698,7 +703,7 @@ dl.details dd {
 }
 .linked .l-name {
   font-weight: 500;
-  color: var(--cerulean);
+  color: var(--link);
 }
 .linked .l-meta {
   display: flex;
@@ -743,7 +748,7 @@ dl.details dd {
 }
 .tl-ic.system {
   background: var(--cerulean-tint);
-  color: var(--cerulean);
+  color: var(--cerulean-ink);
 }
 .tl-ic.customer {
   background: var(--raspberry-tint);
@@ -768,7 +773,7 @@ dl.details dd {
   margin-top: 3px;
 }
 .tl-meta a {
-  color: var(--cerulean);
+  color: var(--link);
 }
 .tl-actions {
   display: flex;
@@ -804,7 +809,7 @@ dl.details dd {
 .mark-done {
   border: 0;
   background: transparent;
-  color: var(--cerulean);
+  color: var(--link);
   font: 600 12px var(--font-sans);
   cursor: pointer;
   padding: 0;
@@ -839,15 +844,15 @@ dl.details dd {
 
 /* Charts */
 .chart-tip {
-  background: var(--midnight);
-  color: var(--white);
+  background: var(--tooltip);
+  color: var(--tooltip-ink);
   border-radius: 8px;
   padding: 6px 10px;
   box-shadow: var(--shadow-lift);
 }
 .chart-tip .t-l {
   font-size: 11px;
-  color: var(--sea-mist);
+  color: var(--tooltip-muted);
 }
 .chart-tip .t-v {
   font: 600 13px var(--font-mono);

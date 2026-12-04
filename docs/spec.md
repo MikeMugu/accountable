@@ -390,7 +390,7 @@ The look follows the `brand` skill, which takes priority over any general design
 There are two kinds of token:
 
 - **Brand colors** (`--sea-green`, `--marigold`, `--coral`, `--cerulean`, `--raspberry`, `--midnight`, `--sea-mist`, `--white`) are the same in both modes. They are used for fills, such as stage colors, the primary button, the featured tile and chart series, and for text on those fills.
-- **Role tokens** (`--page`, `--panel`, `--ink`, `--ink-muted`, `--ink-faint`, `--link`, `--focus`, `--hairline`, the `-ink` text colors, the tints, the tooltip, backdrop and shadows) describe what a color is for. Dark mode redefines only these. Text and lines on a page or panel always use a role token, never `--midnight` or `--cerulean` directly, so they switch with the mode.
+- **Role tokens** (`--page`, `--panel`, `--ink`, `--ink-muted`, `--ink-faint`, `--link`, `--focus`, `--hairline`, `--divider`, the `-ink` text colors, the tints, the tooltip, backdrop and shadows) describe what a color is for. Dark mode redefines only these. Text and lines on a page or panel always use a role token, never `--midnight` or `--cerulean` directly, so they switch with the mode.
 
 Light mode, in `:root`:
 
@@ -406,12 +406,13 @@ Light mode, in `:root`:
 
   /* darker text-safe versions for small text on white (contrast 4.5:1 or more) */
   --sea-green-ink: #047A5C;  --marigold-ink: #8A5A00;  --coral-ink: #A8441F;
-  --raspberry-ink: #C2254D;
+  --cerulean-ink: var(--cerulean);  --raspberry-ink: #C2254D;
 
   --page: #F0F4F5;  --panel: #FFFFFF;
   --ink: var(--midnight);  --ink-muted: #4A6B76;  --ink-faint: #7C959D;
   --link: var(--cerulean);  --focus: var(--cerulean);  --hairline: #E1E8EA;
-  --tooltip: var(--midnight);  --tooltip-ink: var(--white);
+  --divider: var(--sea-mist);
+  --tooltip: var(--midnight);  --tooltip-ink: var(--white);  --tooltip-muted: var(--sea-mist);
   --backdrop: rgba(7, 59, 76, .4);
 
   --radius-panel: 14px;  --radius-control: 8px;  --radius-pill: 999px;
@@ -429,19 +430,23 @@ Dark mode, in `:root[data-theme="dark"]`, following the brand's dark surfaces (a
   --page: #04232E;  --panel: #000000;
   --ink: var(--sea-mist);  --ink-muted: #8FA6AD;  --ink-faint: #7D969E;
   --link: #4FB3D9;  --focus: #4FB3D9;  --hairline: #17343E;
+  --divider: #2A4A55;
 
   /* on dark surfaces the brand colors themselves are text-safe */
   --sea-green-ink: var(--sea-green);  --marigold-ink: var(--marigold);
-  --coral-ink: var(--coral);  --raspberry-ink: #F57A97;
+  --coral-ink: var(--coral);  --cerulean-ink: #4FB3D9;  --raspberry-ink: #F57A97;
 
-  --tooltip: var(--sea-mist);  --tooltip-ink: var(--midnight);
+  --tooltip: var(--sea-mist);  --tooltip-ink: var(--midnight);  --tooltip-muted: #3D5D68;
   --backdrop: rgba(0, 0, 0, .6);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .35);
+  /* a hairline ring, so a black dialog or lifted card stays distinct over a black panel */
+  --shadow-lift: 0 0 0 1px #24434E, 0 10px 30px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
+  --shadow-dialog: 0 0 0 1px #24434E, 0 24px 60px rgba(0, 0, 0, .6);
   color-scheme: dark;
 }
 ```
 
-The tints, quiet greys and control border get dark values in the same block: tints become a little stronger so pills stay readable on black, the "ink tint" behind the active nav item becomes a Sea Mist tint, and the quiet greys become dark teal. `color-scheme` makes the browser's own parts, such as scrollbars, date pickers and select menus, follow the mode.
+The tints, quiet greys and control border get dark values in the same block: tints become a little stronger so pills stay readable on black, the "ink tint" behind the active nav item becomes a Sea Mist tint, and the quiet greys become dark teal. `--midnight-tint` is a brand tint for use on a brand fill (the icon chip on the Sea Green tile), so it does not change. Toasts use the tooltip colors, so they show as a light chip in dark mode; an error toast stays Raspberry with white text. `color-scheme` makes the browser's own parts, such as scrollbars, date pickers and select menus, follow the mode.
 
 #### Contrast
 
@@ -615,7 +620,7 @@ Vitest runs in `jsdom` with React Testing Library, and mocks the API at the fetc
 - `features/deals/DealForm.test.tsx`: contacts at the chosen organization are listed first; picking a contact fills in an empty organization (R-REC-6).
 - `lib/theme.test.ts`: light is the default; a stored `dark` is read back; a missing, unknown or unreadable value gives light; saving writes the key and sets or removes `data-theme` (R-THEME-1, R-THEME-3).
 - `ui/ThemeToggle.test.tsx`: the button's label and icon match the mode, and clicking it switches the mode and saves it (R-THEME-2).
-- `theme/tokens.test.ts`: reads `tokens.css` and checks that, in dark mode, each text token is at least 4.5:1 against `--page` and `--panel` (R-THEME-6).
+- `theme/tokens.test.ts`: reads `tokens.css` and checks that, in dark mode, each text token is at least 4.5:1 against `--page` and `--panel`, and the chart tooltip text is 4.5:1 on the tooltip in both modes (R-THEME-6).
 
 Besides these, every page, form, record page, timeline, chart, shared UI component, the app shell and the API client has a test file beside it. Each one checks what the user sees and what is sent to the API, through roles, labels and visible text.
 
@@ -641,7 +646,7 @@ Besides these, every page, form, record page, timeline, chart, shared UI compone
 | `pipeline.spec.ts` | Drag between columns, which changes the stage, probability and totals at once, and the deals table agrees; drag within a column, and the order holds after a refresh; add a deal from a column; win a deal, which makes the contact a customer, then move it back, which reverts them; a stage-change entry appears in the timeline; Won and Lost show only the last 90 days |
 | `dashboard.spec.ts` | The line chart, bar chart, funnel and pipeline visual render; the headline figures match `/api/dashboard`; winning a deal updates "won this month"; a new follow-up appears in the list |
 | `persistence.spec.ts` | Changes survive a page reload |
-| `theme.spec.ts` | A fresh browser opens in light mode; the toggle switches to dark mode, which changes the page and panel colors on the dashboard and the pipeline; the mode is kept after a reload and on another page; the toggle switches back to light (R-THEME-1 to R-THEME-5) |
+| `theme.spec.ts` | A fresh browser opens in light mode; the toggle switches to dark mode, which changes the page and panel colors on the dashboard and the pipeline at once; the mode is kept after a reload and on another page; with the app's own code held back, index.html alone applies a saved dark mode; form and delete dialogs open on the dark panel; the toggle switches back to light, which is kept too (R-THEME-1 to R-THEME-5) |
 
 ### 3.6 Manual acceptance check
 
