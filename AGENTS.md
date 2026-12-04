@@ -41,7 +41,7 @@ The tests use their own databases and ports (8001, 5174), so they never touch th
 - ruff format and ruff check for the backend
 - Cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`)
 - tsc for the frontend and ty for the backend
-- gitleaks over the git history and the files on disk (the git-ignored `.env` is allowed)
+- gitleaks over the history of the current commit and the files on disk, printing each finding with the secret redacted (the git-ignored `.env` is allowed)
 - `npm test`, with Vitest and pytest each needing at least 80% coverage
 
 `npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Never weaken a rule to make a check pass: no disable comments, ignores or lowered thresholds. Ask first if a rule doesn't suit the code.
