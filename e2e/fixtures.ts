@@ -81,10 +81,23 @@ export async function dragCard(page: Page, card: Locator, target: Locator, where
   await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 });
   const to = (await target.boundingBox())!;
   await page.mouse.move(to.x + to.width * where.x, to.y + to.height * where.y, { steps: 20 });
-  await page.waitForTimeout(0);
-  const again = (await target.boundingBox())!;
-  await page.mouse.move(again.x + again.width * where.x, again.y + again.height * where.y, { steps: 5 });
+  // The other cards slide into their new places while a card is dragged, and the target itself
+  // may slide away from the pointer (into the gap the dragged card left). Don't follow it, which
+  // would put the pointer back over the card before it: hold still until the board settles, then drop.
+  await settledBox(page, target);
   await page.mouse.up();
+}
+
+/** The element's box once it has stayed put for a few frames. */
+async function settledBox(page: Page, target: Locator) {
+  let box = (await target.boundingBox())!;
+  for (let stable = 0, tries = 0; stable < 3 && tries < 40; tries++) {
+    await page.waitForTimeout(16);
+    const next = (await target.boundingBox())!;
+    stable = next.x === box.x && next.y === box.y ? stable + 1 : 0;
+    box = next;
+  }
+  return box;
 }
 
 /** A table row by the text it contains. */

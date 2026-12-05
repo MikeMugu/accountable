@@ -1,5 +1,7 @@
 The MVP is built, following `docs/changes/mvp/plan.md` steps 1 to 13. All automated tests pass. Step 14's manual acceptance check (spec 3.6) is still to be done by a person.
 
+Dark mode (`docs/changes/dark-mode/`) is built: a light/dark toggle in the top bar, remembered per browser. All automated tests and checks pass. Its manual check (spec 3.6, including step 10) is still to be done by a person.
+
 ## How to run
 
 Needs Node 24 or later and uv. From the repo root:
@@ -31,6 +33,15 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - **Checks**: `npm run check` runs Prettier and ESLint (TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity limit of 15 per function, tsc and ty, gitleaks, and `npm test` with at least 80% unit test coverage. `npm run check:quick` skips the end-to-end tests and `npm run format` fixes formatting. To pass them without weakening any rule: about 160 Vitest tests were added (frontend coverage went from 45% to over 96%), the deal and activity forms were split into smaller parts, forms focus their first field through `RecordForm`'s `initialFocus` instead of `autoFocus`, and the backend's type errors were fixed.
 - **Hooks**: a lefthook pre-commit hook formats staged files, then runs lint, types and gitleaks. Claude Code runs `npm run check:quick` when it finishes a turn and gets one chance to fix a failure, and it can't edit `.env` files.
 - **CI**: `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch. It installs gitleaks (checksum verified) and scans for secrets first, then installs Node 24 and uv and runs `npm run check` with the runner's Google Chrome. If the run fails, it uploads the Playwright report and test results. It uses no secrets.
+- **Dark mode** (branch `dark-mode`), following `docs/changes/dark-mode/plan.md` phases 0 to 5:
+  - `theme/tokens.css` now has role tokens (`--link`, `--focus`, `--divider`, `--ink-tint`, `--cerulean-ink`, `--tooltip`, `--tooltip-ink`, `--tooltip-muted`) with the old light values, and a `:root[data-theme="dark"]` block. Every text or line on a page or panel that used `--midnight`, `--cerulean`, `--white` or `--sea-mist` moved to a role token; text on solid brand fills kept its brand color.
+  - `lib/theme.ts` reads, saves and applies the mode; an inline script in `index.html` applies it before the first paint; `ui/ThemeToggle.tsx` sits between the search field and "Add deal".
+  - Light mode was checked against a baseline taken before any change: the computed colors, backgrounds, borders, fills, strokes, shadows and opacity of every element on the dashboard, pipeline, three tables, three record pages, a form dialog with errors, a delete dialog, a toast and a chart tooltip. After phases 1, 3 and 5 they are identical apart from the new `color-scheme: light`, and the screenshots differ only where the toggle went into the top bar.
+  - Dark mode was checked on every screen at 1440px and 1024px, including a dragged card, the focus ring, hover rows, search results, dialogs, toasts and tooltips. Black dialogs disappeared over black table panels, so the dark lift and dialog shadows got a hairline ring. Other dark looks were tried after review (a brighter Raspberry and a stronger red tint on the overdue rows, then a charcoal page with dark green panels) and were reverted at the user's request, back to the values above.
+  - Tests: 246 Vitest (new: `lib/theme.test.ts`, `ui/ThemeToggle.test.tsx`, `theme/tokens.test.ts`, and a top bar test in `AppShell.test.tsx`), 170 pytest, 45 Playwright (new: `e2e/theme.spec.ts`, 3 tests). `npm run check` passes.
+  - Screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`. They were taken from the end-to-end test server, which seeds the same sample data into its own database, so the dev database was not reset.
+  - Outside the plan: CI failed on R-PIPE-4, a drag test that was already flaky on `main`. While a card is dragged, the target card slides into the gap, and the `dragCard` helper in `e2e/fixtures.ts` followed it, dropping one place short. It now holds still until the board settles, then drops (25 runs out of 25 passed). `docs/IMPROVE.md` was also added, since AGENTS.md already pointed to it.
+  - Known gaps, left for later: the light-mode contrast gaps noted in the plan (Cerulean links, `--ink-faint`, white on Cerulean) are unchanged, since light mode must not change. In dark mode the global search results panel is black over black table panels, with only a soft shadow at its edge, because `--shadow-panel` stays without an outline as spec 2.6 asks.
 
 ## Decisions made while building
 
@@ -44,7 +55,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - Page titles changed from 44px Instrument Serif to 28px semibold Instrument Sans, following the brand's rule that headings are sans and the serif is an accent. The dashboard greeting is now just "Good evening", without the Sea Green italic figure, which the "Won this month" tile already shows. Spec 2.6 is updated to match.
 - `npm test` runs Vitest, pytest and Playwright one after another and always runs all three, so one failing runner doesn't hide another's results. It exits non-zero if any fail. The end-to-end Vite server starts with `--bypass-lock` so it can run beside `npm run dev`.
 - Playwright keeps traces and screenshots on failure but not video, which would need an extra ffmpeg download.
-- The backend runs as `python -m uvicorn` because Windows Application Control on this machine blocks the `uvicorn.exe` launcher.
+- The backend runs as `python -m uvicorn` because Windows Application Control on this machine blocks the `uvicorn.exe` launcher. It later blocked the `.venv\Scripts\python.exe` launcher that uv writes too ("An Application Control policy has blocked this file", os error 4551). To fix it, rebuild the venv with Python's own signed launcher: move `.venv` out of the repo, run `<uv's Python 3.12>\python.exe -m venv .venv`, then `uv sync`. Keep the old venv outside the repo, or gitleaks scans it.
 - TanStack Table moved from v8 to v9: React's lint rules mark v8's `useReactTable` as incompatible with the React Compiler. The table's features and sort functions are set up in `frontend/src/ui/tableFeatures.ts`.
 - ESLint stays on version 9 because eslint-plugin-jsx-a11y doesn't support 10 yet.
 - gitleaks scans both the git history and the files on disk. `.gitleaks.toml` allows the git-ignored `.env` and installed or generated folders. gitleaks is installed separately (for example `winget install Gitleaks.Gitleaks` or `brew install gitleaks`).
@@ -52,4 +63,4 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 
 ## Next
 
-- The manual acceptance check in spec 3.6, done by a person in Chrome with the console open. Record the result here.
+- The manual acceptance check in spec 3.6, including step 10 (dark mode), done by a person in Chrome with the console open. Record the result here.

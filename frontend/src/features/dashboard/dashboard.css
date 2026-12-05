@@ -63,7 +63,7 @@
 }
 .task .r {
   font-size: 12px;
-  color: var(--cerulean);
+  color: var(--link);
   margin-top: 1px;
   display: inline-flex;
   gap: 5px;
@@ -131,6 +131,7 @@
 }
 .k.feature {
   background: var(--sea-green);
+  color: var(--midnight);
 }
 .k.feature .l,
 .k.feature .s {
@@ -218,7 +219,7 @@
 }
 .feed .ic.system {
   background: var(--cerulean-tint);
-  color: var(--cerulean);
+  color: var(--cerulean-ink);
 }
 .feed .ic.customer {
   background: var(--raspberry-tint);
@@ -232,7 +233,7 @@
 }
 .feed .rr {
   font-size: 12px;
-  color: var(--cerulean);
+  color: var(--link);
 }
 .feed .rr:hover {
   text-decoration: underline;

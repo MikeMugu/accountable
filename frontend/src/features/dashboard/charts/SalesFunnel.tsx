@@ -80,7 +80,7 @@ export function SalesFunnel({ stages }: { stages: FunnelStage[] }) {
           <text
             x={labelX}
             y={r.y0 + 21}
-            style={{ font: "600 13px var(--font-sans)", fill: "var(--midnight)" }}
+            style={{ font: "600 13px var(--font-sans)", fill: "var(--ink)" }}
           >
             {STAGE_LABELS[r.stage]}
           </text>
