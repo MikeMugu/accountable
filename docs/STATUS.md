@@ -64,3 +64,4 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 ## Next
 
 - The manual acceptance check in spec 3.6, including step 10 (dark mode), done by a person in Chrome with the console open. Record the result here.
+- Idea for later: show this month's revenue in the dashboard's title line, beside the greeting. It was taken out when the titles were restyled (see "Decisions made while building"), because the "Won this month" tile shows the same figure, so bringing it back means updating spec 2.6 too.
