@@ -12,6 +12,7 @@ import { NavLink, Outlet, useNavigate } from "react-router";
 
 import { DealFormDialog } from "./features/deals/DealForm";
 import { useApi } from "./api/hooks";
+import { ThemeToggle } from "./ui/ThemeToggle";
 import type { ContactRow, DealRow, OrganizationRow } from "./api/types";
 
 const NAV = [
@@ -64,6 +65,7 @@ export function AppShell() {
         </nav>
         <div className="right">
           <GlobalSearch />
+          <ThemeToggle />
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
             <Plus size={16} aria-hidden />
             Add deal
