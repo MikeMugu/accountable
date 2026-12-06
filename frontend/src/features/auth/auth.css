@@ -1,0 +1,122 @@
+/* The sign-in screen (users.md, Screens): no top bar, a centered panel on the page. */
+.signin {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.signin-panel {
+  width: 400px;
+  padding: 32px;
+}
+.signin-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.signin-tagline {
+  margin: 14px 0 22px;
+  font: 400 20px/1.2 var(--font-serif);
+  color: var(--ink-muted);
+}
+.signin h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 18px;
+}
+.signin form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.signin form .btn {
+  width: 100%;
+  margin-top: 4px;
+}
+.signin-message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.signin-message.error {
+  color: var(--raspberry-ink);
+}
+.signin-foot {
+  margin: 24px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* The initials button and the user menu (users.md, Screens). */
+.initials-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--marigold);
+  color: var(--midnight);
+  font: 600 13px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.user-menu {
+  min-width: 240px;
+  padding: 6px;
+  box-shadow: var(--shadow-lift);
+  z-index: 50;
+}
+.user-menu-who {
+  padding: 8px 10px 10px;
+}
+.user-menu-name {
+  font-weight: 600;
+  color: var(--ink);
+}
+.user-menu-email {
+  font-size: 13px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.user-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--hairline);
+}
+.user-menu-heading {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  cursor: pointer;
+  outline: none;
+}
+.user-menu-item[data-highlighted] {
+  background: var(--ink-tint);
+}
+.user-menu-item svg {
+  color: var(--ink-muted);
+}
+.user-menu-tick {
+  display: inline-flex;
+  margin-left: auto;
+}
+.user-menu-tick svg {
+  color: var(--ink);
+}

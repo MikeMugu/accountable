@@ -8,6 +8,8 @@ import { defineConfig } from "@playwright/test";
 const API_PORT = 8001;
 const WEB_PORT = 5174;
 const testDb = path.join(os.tmpdir(), "accountable-e2e.db");
+// Test User's session, saved by e2e/auth.setup.ts through the sign-in screen. Same path as in e2e/fixtures.ts.
+const SIGNED_IN = "test-results/.auth/user.json";
 
 export default defineConfig({
   testDir: "e2e",
@@ -27,9 +29,14 @@ export default defineConfig({
     // Video would need an extra ffmpeg download; traces and screenshots cover failures.
     video: "off",
   },
+  // `setup` signs in once through the screen; every other test starts with that session.
+  projects: [
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "chrome", dependencies: ["setup"], use: { storageState: SIGNED_IN } },
+  ],
   webServer: [
     {
-      command: `uv run python -m uvicorn backend.app.main:app --host 127.0.0.1 --port ${API_PORT}`,
+      command: `uv run python -m uvicorn backend.app.main:create_app --factory --host 127.0.0.1 --port ${API_PORT}`,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       env: { ...process.env, ACCOUNTABLE_DB: testDb, ACCOUNTABLE_TEST: "1" } as Record<string, string>,
       reuseExistingServer: false,

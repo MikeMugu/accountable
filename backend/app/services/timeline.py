@@ -6,7 +6,7 @@ from sqlalchemy import Connection, select
 
 from ..stages import LABELS
 from ..tables import activities, contacts, deals, events
-from .common import get_row
+from .common import get_row, who_columns
 
 
 def _ref(row: Any, prefix: str) -> dict[str, Any] | None:
@@ -29,15 +29,18 @@ def event_text(
 
 
 def _activities_query():
+    joined, names = who_columns(
+        activities,
+        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
+            deals, activities.c.deal_id == deals.c.id
+        ),
+    )
     return select(
         activities,
         contacts.c.name.label("contact_name"),
         deals.c.name.label("deal_name"),
-    ).select_from(
-        activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
-            deals, activities.c.deal_id == deals.c.id
-        )
-    )
+        *names,
+    ).select_from(joined)
 
 
 def _events_query():
@@ -64,6 +67,10 @@ def _activity_entry(row: Any) -> dict[str, Any]:
         "done": bool(row["done"]),
         "contact": _ref(row, "contact"),
         "deal": _ref(row, "deal"),
+        "created_at": row["created_at"],
+        "created_by_name": row["created_by_name"],
+        "updated_at": row["updated_at"],
+        "updated_by_name": row["updated_by_name"],
     }
 
 

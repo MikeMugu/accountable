@@ -50,7 +50,10 @@ const ada: Contact = {
   organization_id: 7,
   organization: { id: 7, name: "Acme" },
   deals: [deal(20, "Acme renewal"), deal(21, "Acme expansion", { stage: "won", value: 950 })],
-  ...stamp,
+  created_at: "2026-12-01T10:00:00Z",
+  created_by_name: "Priya Shah",
+  updated_at: "2026-12-04T15:00:00Z",
+  updated_by_name: "Sam Lee",
 };
 const bare: Contact = {
   ...ada,
@@ -87,6 +90,13 @@ function renderDetail(contact: Contact, routes = {}) {
 }
 
 describe("ContactDetail", () => {
+  it("R-WHO-2: shows who added the contact and who last changed it", async () => {
+    renderDetail(ada);
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText(/Added by Priya Shah/)).toHaveTextContent("Dec 1, 2026");
+    expect(details.getByText(/Last changed by Sam Lee/)).toHaveTextContent("Dec 4, 2026");
+  });
+
   it("R-PAGE-2: shows the details, a link to the organization, the deals and the timeline", async () => {
     renderDetail(ada);
     expect(await screen.findByRole("heading", { name: "Ada Lovelace", level: 1 })).toBeVisible();

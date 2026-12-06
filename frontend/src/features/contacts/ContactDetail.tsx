@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { Empty, EmptyState, Loading, Money, PageHeader } from "../../ui/common";
+import { AddedBy } from "../../ui/AddedBy";
 import { ConfirmDelete } from "../../ui/ConfirmDelete";
 import { RecordActions } from "../../ui/RecordActions";
 import { useToast } from "../../ui/Toast";
@@ -79,6 +80,7 @@ export function ContactDetail() {
                 <StatusPill status={contact.status} />
               </dd>
             </dl>
+            <AddedBy record={contact} />
           </section>
           <section className="panel box" aria-label="Deals">
             <div className="bh">

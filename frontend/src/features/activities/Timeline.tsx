@@ -113,6 +113,7 @@ function TimelineItem({
           <span className="num" title={formatDateTime(entry.occurred_at)}>
             {relativeTime(entry.occurred_at)}
           </span>
+          {entry.created_by_name ? <span>· {entry.created_by_name}</span> : null}
           {entry.contact && owner.kind !== "contacts" ? (
             <Link to={`/contacts/${entry.contact.id}`}>{entry.contact.name}</Link>
           ) : null}

@@ -17,7 +17,11 @@ import { BrowserRouter } from "react-router";
 
 import { makeQueryClient } from "./api/hooks";
 import { App } from "./App";
+import { followTheme, readTheme } from "./lib/theme";
 import { ToastProvider } from "./ui/Toast";
+
+// index.html already shows the saved mode; this keeps a System choice following the device.
+followTheme(readTheme());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

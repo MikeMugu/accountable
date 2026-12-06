@@ -2,11 +2,11 @@
 
 from typing import Any
 
-from sqlalchemy import Connection, delete, update
+from sqlalchemy import Connection, delete
 
 from .. import schemas
 from ..tables import activities, contacts, deals
-from .common import ensure_exists, get_row, insert_row
+from .common import ensure_exists, get_row, get_row_with_who, insert_row, update_row
 from .errors import Invalid
 
 
@@ -34,20 +34,20 @@ def _check_links(conn: Connection, values: dict[str, Any]) -> None:
 
 
 def get(conn: Connection, activity_id: int) -> dict[str, Any]:
-    row = get_row(conn, activities, activity_id, "Activity")
+    row = get_row_with_who(conn, activities, activity_id, "Activity")
     row["done"] = bool(row["done"])
     return row
 
 
-def create(conn: Connection, data: schemas.ActivityCreate) -> dict[str, Any]:
+def create(conn: Connection, data: schemas.ActivityCreate, user_id: str) -> dict[str, Any]:
     values = _serialize(data.model_dump())
     _check_links(conn, values)
-    activity_id = insert_row(conn, activities, values)
+    activity_id = insert_row(conn, activities, values, user_id)
     return get(conn, activity_id)
 
 
 def update_activity(
-    conn: Connection, activity_id: int, data: schemas.ActivityUpdate
+    conn: Connection, activity_id: int, data: schemas.ActivityUpdate, user_id: str
 ) -> dict[str, Any]:
     before = get_row(conn, activities, activity_id, "Activity")
     changes = _serialize(data.model_dump(exclude_unset=True))
@@ -56,8 +56,8 @@ def update_activity(
     deal_id = changes.get("deal_id", before["deal_id"])
     if contact_id is None and deal_id is None:
         raise Invalid("contact_id", "Choose a contact or a deal, or both")
-    if changes:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**changes))
+    if changes:  # marking a follow-up done is a change too (R-WHO-4)
+        update_row(conn, activities, activity_id, changes, user_id)
     return get(conn, activity_id)
 
 

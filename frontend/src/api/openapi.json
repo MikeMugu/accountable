@@ -18,6 +18,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
           "deal_id": {
             "anyOf": [
               {
@@ -68,9 +72,15 @@
           "updated_at": {
             "title": "Updated At",
             "type": "string"
+          },
+          "updated_by_name": {
+            "title": "Updated By Name",
+            "type": "string"
           }
         },
         "required": [
+          "created_by_name",
+          "updated_by_name",
           "id",
           "type",
           "description",
@@ -247,6 +257,24 @@
         "title": "ActivityUpdate",
         "type": "object"
       },
+      "AuthConfig": {
+        "properties": {
+          "publishable_key": {
+            "title": "Publishable Key",
+            "type": "string"
+          },
+          "supabase_url": {
+            "title": "Supabase Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supabase_url",
+          "publishable_key"
+        ],
+        "title": "AuthConfig",
+        "type": "object"
+      },
       "ContactCreate": {
         "additionalProperties": false,
         "properties": {
@@ -320,6 +348,10 @@
         "properties": {
           "created_at": {
             "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
             "type": "string"
           },
           "deals": {
@@ -403,9 +435,15 @@
           "updated_at": {
             "title": "Updated At",
             "type": "string"
+          },
+          "updated_by_name": {
+            "title": "Updated By Name",
+            "type": "string"
           }
         },
         "required": [
+          "created_by_name",
+          "updated_by_name",
           "id",
           "name",
           "email",
@@ -781,6 +819,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
           "furthest_stage": {
             "enum": [
               "new",
@@ -861,12 +903,18 @@
             "title": "Updated At",
             "type": "string"
           },
+          "updated_by_name": {
+            "title": "Updated By Name",
+            "type": "string"
+          },
           "value": {
             "title": "Value",
             "type": "integer"
           }
         },
         "required": [
+          "created_by_name",
+          "updated_by_name",
           "id",
           "name",
           "stage",
@@ -1362,6 +1410,36 @@
         "title": "Kpis",
         "type": "object"
       },
+      "Me": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
       "MonthPoint": {
         "properties": {
           "lost_count": {
@@ -1451,6 +1529,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
           "deals": {
             "items": {
               "$ref": "#/components/schemas/DealRow"
@@ -1492,6 +1574,10 @@
             "title": "Updated At",
             "type": "string"
           },
+          "updated_by_name": {
+            "title": "Updated By Name",
+            "type": "string"
+          },
           "website": {
             "anyOf": [
               {
@@ -1505,6 +1591,8 @@
           }
         },
         "required": [
+          "created_by_name",
+          "updated_by_name",
           "id",
           "name",
           "website",
@@ -1805,6 +1893,141 @@
         "title": "Ref",
         "type": "object"
       },
+      "SearchContact": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_name"
+        ],
+        "title": "SearchContact",
+        "type": "object"
+      },
+      "SearchDeal": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          },
+          "stage": {
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_name",
+          "stage"
+        ],
+        "title": "SearchDeal",
+        "type": "object"
+      },
+      "SearchOrganization": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "industry"
+        ],
+        "title": "SearchOrganization",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/SearchContact"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDeal"
+            },
+            "title": "Deals",
+            "type": "array"
+          },
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOrganization"
+            },
+            "title": "Organizations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "organizations",
+          "contacts",
+          "deals"
+        ],
+        "title": "SearchResults",
+        "type": "object"
+      },
       "TimelineEntry": {
         "properties": {
           "contact": {
@@ -1816,6 +2039,28 @@
                 "type": "null"
               }
             ]
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
           },
           "deal": {
             "anyOf": [
@@ -1884,6 +2129,28 @@
             ],
             "title": "Type",
             "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
           }
         },
         "required": [
@@ -2108,6 +2375,28 @@
         "summary": "Update Activity",
         "tags": [
           "activities"
+        ]
+      }
+    },
+    "/api/auth/config": {
+      "get": {
+        "description": "Supabase's address and publishable key, or the stand-in's in test mode.",
+        "operationId": "get_auth_config_api_auth_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthConfig"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Auth Config",
+        "tags": [
+          "me"
         ]
       }
     },
@@ -2796,6 +3085,27 @@
         ]
       }
     },
+    "/api/me": {
+      "get": {
+        "operationId": "get_me_api_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Me",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/organizations": {
       "get": {
         "operationId": "list_organizations_api_organizations_get",
@@ -3045,6 +3355,50 @@
         "summary": "Get Pipeline",
         "tags": [
           "pipeline"
+        ]
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "search"
         ]
       }
     }

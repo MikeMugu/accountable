@@ -10,7 +10,9 @@ from .config import DEV_DB_PATH, Settings
 def schema() -> dict:
     from .main import create_app
 
-    return create_app(Settings(db_path=DEV_DB_PATH, test_mode=False)).openapi()
+    # The schema doesn't depend on the settings; the Supabase address only has to be present.
+    settings = Settings(db_path=DEV_DB_PATH, supabase_url="https://example.supabase.co")
+    return create_app(settings).openapi()
 
 
 def main() -> None:

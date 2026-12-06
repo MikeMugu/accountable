@@ -6,10 +6,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Accountable</title>
     <script>
-      // Apply the saved light or dark mode before the first paint (R-THEME-4).
-      // The key matches THEME_KEY in src/lib/theme.ts.
+      // Apply the saved theme before the first paint, System included (R-THEME-4).
+      // The key and values match THEME_KEY and ThemeChoice in src/lib/theme.ts.
       try {
-        if (localStorage.getItem("accountable-theme") === "dark") {
+        var choice = localStorage.getItem("accountable-theme");
+        var deviceDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (choice === "dark" || (choice === "system" && deviceDark)) {
           document.documentElement.setAttribute("data-theme", "dark");
         }
       } catch {

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { mockApi } from "../test/fetchMock";
-import { ApiError, del, get, patch, post } from "./client";
+import { endSession, getToken } from "../test/session";
+import { ApiError, del, get, getPublic, patch, post } from "./client";
 
 async function failure(promise: Promise<unknown>): Promise<ApiError> {
   try {
@@ -91,5 +92,29 @@ describe("api client", () => {
     expect(error.status).toBe(500);
     expect(error.fieldErrors).toEqual({});
     expect(error.message).toBe("Something went wrong. Try again.");
+  });
+
+  it("R-AUTH-4: sends the sign-in token on every call", async () => {
+    const { headers } = mockApi({ "GET /api/deals": [], "POST /api/deals": { id: 1 } });
+    await get("/deals");
+    await post("/deals", { name: "x" });
+    expect(headers.map((h) => h.Authorization)).toEqual(["Bearer test-token", "Bearer test-token"]);
+  });
+
+  it("sends no token when there is no session, or to the public routes", async () => {
+    getToken.mockResolvedValueOnce(null);
+    const { headers } = mockApi({ "GET /api/deals": [], "GET /api/auth/config": {} });
+    await get("/deals");
+    await getPublic("/auth/config");
+    expect(headers.map((h) => h.Authorization)).toEqual([undefined, undefined]);
+    expect(getToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("R-AUTH-5: a 401 ends the session", async () => {
+    mockApi({ "GET /api/deals": () => ({ status: 401, body: { detail: "Not signed in" } }) });
+    const error = await failure(get("/deals"));
+    expect(error.status).toBe(401);
+    expect(error.message).toBe("Your session has ended. Sign in again.");
+    expect(endSession).toHaveBeenCalled();
   });
 });

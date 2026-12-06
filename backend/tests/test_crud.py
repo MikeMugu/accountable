@@ -90,3 +90,17 @@ def test_activity_local_time_is_stored_as_utc(client):
     contact = f.contact(client)
     act = f.activity(client, contact_id=contact["id"], occurred_at="2026-11-20T10:00:00+02:00")
     assert act["occurred_at"] == "2026-11-20T08:00:00Z"
+
+
+@pytest.mark.parametrize("kind", ["organizations", "contacts", "deals", "activities"])
+def test_r_who_1_detail_responses_carry_who_and_when(client, kind):
+    contact = f.contact(client)
+    build = {
+        "organizations": lambda: f.org(client),
+        "contacts": lambda: contact,
+        "deals": lambda: f.deal(client),
+        "activities": lambda: f.activity(client, contact_id=contact["id"]),
+    }[kind]
+    record = client.get(f"/api/{kind}/{build()['id']}").json()
+    assert record["created_by_name"] == record["updated_by_name"] == "Test User"
+    assert record["created_at"].endswith("Z") and record["updated_at"].endswith("Z")

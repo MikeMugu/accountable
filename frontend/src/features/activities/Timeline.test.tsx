@@ -26,6 +26,7 @@ const entries: TimelineEntry[] = [
     deal: renewal,
     follow_up_date: day(-3),
     done: false,
+    created_by_name: "Priya Shah",
   },
   {
     key: "a6",
@@ -91,6 +92,7 @@ describe("Timeline", () => {
     expect(await screen.findAllByTestId("timeline-entry")).toHaveLength(4);
     const call = item("Called about pricing");
     expect(call.getByText("2h ago")).toBeInTheDocument();
+    expect(call.getByText("· Priya Shah")).toBeInTheDocument(); // R-WHO-3
     // On a contact's page the contact is implied; the deal is linked.
     expect(call.getByRole("link", { name: "Renewal" })).toHaveAttribute("href", "/deals/7");
     expect(call.queryByRole("link", { name: "Ada Lovelace" })).toBeNull();
@@ -188,7 +190,9 @@ describe("Timeline", () => {
       deal_id: null,
       done: false,
       created_at: "",
+      created_by_name: "Test User",
       updated_at: "",
+      updated_by_name: "Test User",
     };
     setup({ "GET /api/activities/6": saved });
     renderWithApp(<Timeline owner={owner} defaults={{ contact_id: 1 }} />);

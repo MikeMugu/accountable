@@ -1,6 +1,7 @@
-"""Deterministic sample data, dated relative to the day it runs (R-SEED-1 to R-SEED-6).
+"""Deterministic sample data, dated relative to the day it runs (R-SEED-1 to R-SEED-7).
 
-Run `python -m backend.app.seed --reset` (or `npm run seed`) to wipe the database and reload it.
+Run `python -m backend.app.seed --reset` (or `npm run seed`) to wipe the local SQLite database
+and reload it. It refuses any other database, so it can never wipe the team's data (R-RUN-4).
 """
 
 import argparse
@@ -8,11 +9,13 @@ import random
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final, Literal
 
-from sqlalchemy import Connection, Engine, insert, update
+from sqlalchemy import Connection, Engine, delete, insert, update
 
+from .services import users as users_service
 from .services.common import insert_row
+from .services.users import SAMPLE_DATA
 from .stages import DEFAULT_PROBABILITY, OPEN_STAGES, STAGES, order
-from .tables import activities, contacts, deals, events, organizations
+from .tables import activities, contacts, deals, events, organizations, users
 
 RANDOM_SEED = 42
 
@@ -193,6 +196,7 @@ def seed(conn: Connection, today: date) -> None:
     rng = random.Random(RANDOM_SEED)
     created = f"{today.isoformat()}T08:00:00Z"
     stamps = {"created_at": created, "updated_at": created}
+    users_service.upsert(conn, SAMPLE_DATA, stamp=created)  # every record is by Sample data
 
     org_ids = []
     for i, (name, website, industry) in enumerate(ORGANIZATIONS):
@@ -207,6 +211,7 @@ def seed(conn: Connection, today: date) -> None:
                     "notes": ORG_NOTES[i % len(ORG_NOTES)],
                     **stamps,
                 },
+                SAMPLE_DATA.id,
             )
         )
 
@@ -223,7 +228,7 @@ def seed(conn: Connection, today: date) -> None:
             "status": status,
             "organization_id": org_ids[org_index] if org_index is not None else None,
         }
-        values["id"] = insert_row(conn, contacts, {**values, **stamps})
+        values["id"] = insert_row(conn, contacts, {**values, **stamps}, SAMPLE_DATA.id)
         values["org_index"] = org_index
         contact_rows.append(values)
 
@@ -262,7 +267,7 @@ def seed(conn: Connection, today: date) -> None:
             "created_at": f"{start.isoformat()}T09:00:00Z",
             "updated_at": f"{end.isoformat()}T09:00:00Z",
         }
-        deal_id = insert_row(conn, deals, values)
+        deal_id = insert_row(conn, deals, values, SAMPLE_DATA.id)
         deal_rows.append({**values, "id": deal_id, "start": start, "end": end, "contact": contact})
 
         # Stage-change entries that match the deal's history (R-SEED-3).
@@ -368,35 +373,58 @@ def _seed_activities(
                 done=done,
                 contact_id=contact["id"] if contact else None,
                 deal_id=deal["id"] if deal else None,
+                created_by=SAMPLE_DATA.id,
+                updated_by=SAMPLE_DATA.id,
                 **stamps,
             )
         )
 
 
-def reset_and_seed(engine: Engine, today: date) -> None:
-    from .db import create_schema, drop_schema
+# Children first, so no foreign key is ever left pointing at a deleted row.
+TABLES_TO_EMPTY = (events, activities, deals, contacts, organizations, users)
 
-    drop_schema(engine)
-    create_schema(engine)
+
+def empty_tables(conn: Connection) -> None:
+    """Delete every row but keep the tables, so the migration history stays true."""
+    for table in TABLES_TO_EMPTY:
+        conn.execute(delete(table))
+
+
+def reset_and_seed(engine: Engine, today: date) -> None:
     with engine.begin() as conn:
+        empty_tables(conn)
         seed(conn, today)
+
+
+class NotSQLite(RuntimeError):
+    pass
+
+
+def reset_database(database_url: str, today: date) -> None:
+    """`npm run seed`: only ever on a local SQLite file (R-RUN-4)."""
+    from .db import is_sqlite, make_engine, migrate
+
+    if not is_sqlite(database_url):
+        raise NotSQLite("The seed only resets a local SQLite database. Nothing was changed.")
+    engine = make_engine(database_url)
+    try:
+        migrate(engine)
+        reset_and_seed(engine, today)
+    finally:
+        engine.dispose()
 
 
 def main() -> None:
     from .config import load_settings
-    from .db import has_schema, make_engine
 
-    parser = argparse.ArgumentParser(description="Load the sample data")
+    parser = argparse.ArgumentParser(description="Reset the local database to the sample data")
     parser.add_argument("--reset", action="store_true", help="delete all data first")
     args = parser.parse_args()
-    settings = load_settings()
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    engine = make_engine(settings.database_url)
-    if args.reset or not has_schema(engine):
-        reset_and_seed(engine, date.today())
-        print(f"Sample data loaded into {settings.db_path}")
-    else:
-        print("The database already has data. Use --reset to replace it.")
+    if not args.reset:
+        parser.error("--reset is needed: it deletes all data in the local database")
+    settings = load_settings(require_supabase=False)
+    reset_database(settings.database_url, date.today())
+    print(f"Sample data loaded into {settings.db_path}")
 
 
 if __name__ == "__main__":

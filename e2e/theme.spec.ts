@@ -16,11 +16,26 @@ function token(page: Page, name: string): Promise<string> {
 
 const background = (target: Locator) => target.evaluate((el) => getComputedStyle(el).backgroundColor);
 const mode = (page: Page) => page.locator("html").getAttribute("data-theme");
-const toDark = (page: Page) => page.getByRole("button", { name: "Switch to dark mode" });
-const toLight = (page: Page) => page.getByRole("button", { name: "Switch to light mode" });
+const accountMenu = (page: Page) => page.getByRole("button", { name: "Account menu" });
+
+/** Pick Light, Dark or System in the user menu (R-THEME-2). */
+async function pick(page: Page, theme: "Light" | "Dark" | "System") {
+  await accountMenu(page).click();
+  await page.getByRole("menuitemradio", { name: theme }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
+}
+
+/** The theme ticked in the user menu. */
+async function ticked(page: Page): Promise<string> {
+  await accountMenu(page).click();
+  const checked = page.getByRole("menuitemradio", { checked: true });
+  const name = (await checked.textContent()) ?? "";
+  await page.keyboard.press("Escape");
+  return name;
+}
 
 test.describe("Light and dark mode", () => {
-  test("R-THEME-1 to R-THEME-3, R-THEME-5: switch to dark at once, keep it after a reload and on another page, then back", async ({ page }) => {
+  test("R-THEME-1 to R-THEME-3, R-THEME-5: Dark in the menu at once, kept after a reload and on another page, then Light", async ({ page }) => {
     // R-THEME-1: a fresh browser opens in light mode.
     await page.goto("/");
     await expect(page.getByTestId("revenue-chart")).toBeVisible();
@@ -29,12 +44,11 @@ test.describe("Light and dark mode", () => {
     const lightPanel = await token(page, "--panel");
     expect(lightPage).toBe("rgb(240, 244, 245)");
     expect(await background(page.locator("body"))).toBe(lightPage);
-    await expect(toDark(page)).toBeVisible();
+    expect(await ticked(page)).toBe("Light");
 
-    // R-THEME-2, R-THEME-5: the toggle turns the page and panels dark at once, with no reload.
+    // R-THEME-2, R-THEME-5: Dark turns the page and panels dark at once, with no reload.
     await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
-    await toDark(page).click();
-    await expect(toLight(page)).toBeVisible();
+    await pick(page, "Dark");
     expect(await mode(page)).toBe("dark");
     const darkPage = await token(page, "--page");
     const darkPanel = await token(page, "--panel");
@@ -50,7 +64,7 @@ test.describe("Light and dark mode", () => {
     await expect(page.getByTestId("revenue-chart")).toBeVisible();
     expect(await mode(page)).toBe("dark");
     expect(await background(page.locator("body"))).toBe(darkPage);
-    await expect(toLight(page)).toBeVisible();
+    expect(await ticked(page)).toBe("Dark");
 
     // R-THEME-5: the pipeline is dark too; its solid column headers keep their brand fill.
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pipeline" }).click();
@@ -61,9 +75,8 @@ test.describe("Light and dark mode", () => {
     expect(await background(firstCard)).toBe(darkPanel);
     expect(await background(page.locator(".col-h.h-new"))).toBe(await token(page, "--sea-green"));
 
-    // The toggle switches back to light, and that is kept too.
-    await toLight(page).click();
-    await expect(toDark(page)).toBeVisible();
+    // Light switches back, and that is kept too.
+    await pick(page, "Light");
     expect(await mode(page)).toBeNull();
     expect(await background(page.locator("body"))).toBe(lightPage);
     await page.reload();
@@ -72,25 +85,72 @@ test.describe("Light and dark mode", () => {
     expect(await background(firstCard)).toBe(lightPanel);
   });
 
-  test("R-THEME-4: the saved mode is applied before the app's code runs", async ({ page }) => {
+  test("R-THEME-4: the saved mode is applied before the app's code runs, System included", async ({ page }) => {
     await page.goto("/");
-    await toDark(page).click();
-    await expect(toLight(page)).toBeVisible();
+    await pick(page, "Dark");
     const darkPage = await token(page, "--page");
 
     // Hold back the app's code: its module script only loads the stylesheets, as a <link> would
     // in a build. Only index.html's inline script can set the mode.
     const stylesOnly = 'import "/src/theme/tokens.css"; import "/src/theme/global.css";';
-    await page.route("**/src/main.tsx", (route) => route.fulfill({ contentType: "text/javascript", body: stylesOnly }));
+    // Vite may add a ?t= stamp to the entry after a file changes, so match any query too.
+    await page.route(/\/src\/main\.tsx(\?.*)?$/, (route) => route.fulfill({ contentType: "text/javascript", body: stylesOnly }));
     await page.reload();
     await expect(page.locator("body")).toHaveCSS("background-color", darkPage);
     await expect(page.locator("#root")).toBeEmpty();
     expect(await mode(page)).toBe("dark");
+
+    // A saved System on a device set to dark is dark before the app runs too.
+    await page.evaluate((key) => localStorage.setItem(key, "system"), "accountable-theme");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.reload();
+    await expect(page.locator("body")).toHaveCSS("background-color", darkPage);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    expect(await mode(page)).toBeNull();
+  });
+
+  test("R-THEME-7: System follows the device's setting as it changes", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    await expect(page.getByTestId("revenue-chart")).toBeVisible();
+    await pick(page, "System");
+    expect(await mode(page)).toBeNull();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+
+    // Kept after a reload, and still following.
+    await page.reload();
+    expect(await ticked(page)).toBe("System");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+    // Picking Light stops following the device.
+    await pick(page, "Light");
+    expect(await mode(page)).toBeNull();
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.emulateMedia({ colorScheme: "dark" });
+    expect(await mode(page)).toBeNull();
+  });
+
+  test("R-THEME-3, R-THEME-5: the mode is kept on the sign-in screen after signing out", async ({ page }) => {
+    await page.goto("/");
+    await pick(page, "Dark");
+    const darkPage = await token(page, "--page");
+    const darkPanel = await token(page, "--panel");
+    await accountMenu(page).click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(await mode(page)).toBe("dark");
+    expect(await background(page.locator("body"))).toBe(darkPage);
+    expect(await background(page.locator(".signin-panel"))).toBe(darkPanel);
   });
 
   test("R-THEME-5: form and delete dialogs open on the dark panel", async ({ page }) => {
     await page.goto("/organizations");
-    await toDark(page).click();
+    await pick(page, "Dark");
     const darkPanel = await token(page, "--panel");
     expect(darkPanel).toBe("rgb(0, 0, 0)");
 

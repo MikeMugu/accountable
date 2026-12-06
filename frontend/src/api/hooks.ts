@@ -52,3 +52,9 @@ export function useDeleteRecord(base: string) {
 export function useApi<T>(path: string, enabled = true) {
   return useQuery({ queryKey: [path], queryFn: () => get<T>(path), enabled });
 }
+
+/** Forget every cached screen, so the next person to sign in sees none of them (R-AUTH-6). */
+export function useClearCache() {
+  const qc = useQueryClient();
+  return () => qc.clear();
+}

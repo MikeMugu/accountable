@@ -24,8 +24,10 @@ const renewal: Deal = {
   contact_name: "Ada Lovelace",
   contact: { id: 5, name: "Ada Lovelace" },
   position: 0,
-  created_at: "",
-  updated_at: "",
+  created_at: "2026-11-02T09:00:00Z",
+  created_by_name: "Test User",
+  updated_at: "2026-11-21T09:00:00Z",
+  updated_by_name: "Second User",
 };
 
 const bare: Deal = {
@@ -66,6 +68,8 @@ describe("DealDetail", () => {
     expect(details().getByText("70%")).toBeInTheDocument();
     expect(details().getByText("Nov 20, 2026")).toBeInTheDocument();
     expect(details().getByText("Late")).toBeInTheDocument();
+    expect(details().getByText(/Added by Test User/)).toHaveTextContent("Nov 2, 2026");
+    expect(details().getByText(/Last changed by Second User/)).toHaveTextContent("Nov 21, 2026");
     expect(
       within(screen.getByRole("region", { name: "Timeline" })).getByRole("heading", {
         name: "Timeline",

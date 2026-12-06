@@ -18,6 +18,8 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     include: ["src/**/*.test.{ts,tsx}"],
+    // Report any test that takes a second or more: CI runs on a much slower machine.
+    slowTestThreshold: 1000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

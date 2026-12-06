@@ -23,7 +23,9 @@ const activity: Activity = {
   deal_id: 7,
   done: false,
   created_at: "",
+  created_by_name: "Test User",
   updated_at: "",
+  updated_by_name: "Test User",
 };
 
 function setup(routes: Record<string, unknown> = {}) {

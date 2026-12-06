@@ -3,14 +3,14 @@
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, delete, func, select, update
+from sqlalchemy import Connection, delete, func, select
 
 from .. import schemas
 from ..stages import OPEN_STAGES
 from ..tables import contacts, deals, organizations
 from . import contacts as contacts_service
 from . import deals as deals_service
-from .common import count, get_row, insert_row
+from .common import count, get_row, get_row_with_who, insert_row, update_row
 
 
 def list_all(conn: Connection) -> list[dict[str, Any]]:
@@ -34,24 +34,26 @@ def list_all(conn: Connection) -> list[dict[str, Any]]:
 
 
 def get(conn: Connection, org_id: int, today: date) -> dict[str, Any]:
-    data = get_row(conn, organizations, org_id, "Organization")
+    data = get_row_with_who(conn, organizations, org_id, "Organization")
     data["contacts"] = contacts_service.list_all(conn, organization_id=org_id)
     data["deals"] = deals_service.list_rows(conn, today, deals.c.organization_id == org_id)
     return data
 
 
-def create(conn: Connection, data: schemas.OrganizationCreate, today: date) -> dict[str, Any]:
-    org_id = insert_row(conn, organizations, data.model_dump())
+def create(
+    conn: Connection, data: schemas.OrganizationCreate, today: date, user_id: str
+) -> dict[str, Any]:
+    org_id = insert_row(conn, organizations, data.model_dump(), user_id)
     return get(conn, org_id, today)
 
 
 def update_organization(
-    conn: Connection, org_id: int, data: schemas.OrganizationUpdate, today: date
+    conn: Connection, org_id: int, data: schemas.OrganizationUpdate, today: date, user_id: str
 ) -> dict[str, Any]:
     get_row(conn, organizations, org_id, "Organization")
     changes = data.model_dump(exclude_unset=True)
     if changes:
-        conn.execute(update(organizations).where(organizations.c.id == org_id).values(**changes))
+        update_row(conn, organizations, org_id, changes, user_id)
     return get(conn, org_id, today)
 
 

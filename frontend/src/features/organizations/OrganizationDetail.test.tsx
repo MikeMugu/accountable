@@ -69,7 +69,10 @@ const acme: Organization = {
     deal(20, "Acme renewal", { close_date: "2026-11-15", is_late: true }),
     deal(21, "Acme pilot", { stage: "won", value: 1200 }),
   ],
-  ...stamp,
+  created_at: "2026-12-01T10:00:00Z",
+  created_by_name: "Sample data",
+  updated_at: "2026-12-01T10:00:00Z",
+  updated_by_name: "Sample data",
 };
 const empty: Organization = {
   ...acme,
@@ -106,6 +109,13 @@ function renderDetail(org: Organization, routes = {}) {
 const heading = (name: string) => screen.findByRole("heading", { name, level: 1 });
 
 describe("OrganizationDetail", () => {
+  it("R-WHO-2: shows who added the organization, and no change line when unchanged", async () => {
+    renderDetail(acme);
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText(/Added by Sample data/)).toHaveTextContent("Dec 1, 2026");
+    expect(details.queryByText(/Last changed by/)).toBeNull();
+  });
+
   it("R-PAGE-1: shows the details, contacts and deals, each linking to its page", async () => {
     renderDetail(acme);
     expect(await heading("Acme")).toBeVisible();

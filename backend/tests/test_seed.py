@@ -1,14 +1,14 @@
-"""The sample data has every case the app needs, on any day it runs (R-SEED-1 to R-SEED-6)."""
+"""The sample data has every case the app needs, on any day it runs (R-SEED-1 to R-SEED-7)."""
 
 from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import select
 
-from backend.app.db import make_engine
-from backend.app.seed import reset_and_seed, start_of_day_utc
+from backend.app.db import create_schema, make_engine
+from backend.app.seed import NotSQLite, reset_and_seed, reset_database, start_of_day_utc
 from backend.app.stages import is_late, order
-from backend.app.tables import activities, contacts, deals, events, organizations
+from backend.app.tables import activities, contacts, deals, events, organizations, users
 
 DATES = [
     date(2026, 11, 30),
@@ -30,6 +30,7 @@ def load(engine, today):
                 ("deals", deals),
                 ("activities", activities),
                 ("events", events),
+                ("users", users),
             ]
         }
 
@@ -132,6 +133,7 @@ def test_r_seed_4_follow_ups(seeded):
 
 def test_r_seed_5_same_data_every_time(engine, tmp_path):
     other = make_engine(f"sqlite:///{(tmp_path / 'other.db').as_posix()}")
+    create_schema(other)
     assert load(engine, DATES[0]) == load(other, DATES[0])
     other.dispose()
 
@@ -166,3 +168,18 @@ def test_positions_are_numbered_per_column(seeded):
         assert sorted(d["position"] for d in data["deals"] if d["stage"] == stage) == list(
             range(sum(1 for d in data["deals"] if d["stage"] == stage))
         )
+
+
+def test_r_seed_7_every_record_is_by_sample_data(seeded):
+    _, data = seeded
+    assert [(u["id"], u["name"], u["email"]) for u in data["users"]] == [
+        ("sample-data", "Sample data", None)
+    ]
+    for name in ("organizations", "contacts", "deals", "activities"):
+        for row in data[name]:
+            assert (row["created_by"], row["updated_by"]) == ("sample-data", "sample-data")
+
+
+def test_r_run_4_reset_refuses_a_postgres_address():
+    with pytest.raises(NotSQLite):
+        reset_database("postgresql+psycopg://user:secret@db.example.com:5432/postgres", DATES[0])

@@ -2,6 +2,8 @@ The MVP is built, following `docs/changes/mvp/plan.md` steps 1 to 13. All automa
 
 Dark mode (`docs/changes/dark-mode/`) is built: a light/dark toggle in the top bar, remembered per browser. All automated tests and checks pass. Its manual check (spec 3.6, including step 10) is still to be done by a person.
 
+Multi-user (`docs/changes/multi-user/`) is built, following its plan's phases 1 to 3: sign-in through Supabase Auth, a shared Postgres database through Alembic migrations, who added and last changed each record, a server-side search, and a user menu with Light, Dark and System. All automated tests pass. Still to do by a person: success criterion 6 (`npm run build` and `npm start` against the real Supabase) and the manual acceptance check.
+
 ## How to run
 
 Needs Node 24 or later and uv. From the repo root:
@@ -10,11 +12,16 @@ Needs Node 24 or later and uv. From the repo root:
 npm install
 uv sync
 npm run dev      # backend on :8000 and frontend on :5173; open http://localhost:5173
-npm run seed     # reset the database to the sample data
+npm run dev:test # the app in test mode (stand-in sign-in, temp database) on :8002 and :5175
+npm run seed     # reset the local database to the sample data
+npm run build    # build the frontend into frontend/dist
+npm start        # serve the API and the built frontend together, as on Render
 npm test         # Vitest, then pytest, then Playwright (needs Google Chrome installed)
 npm run check    # formatting, lint, types, secrets and all tests (needs gitleaks installed)
 npm run gen:api  # after changing the API: regenerate the frontend's API types
 ```
+
+`npm run dev` and `npm start` need `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env` (see `.env.example`); `npm start` also uses `DATABASE_URL` when it is set. Sign in with a user added in Supabase. In `npm run dev:test`, sign in as `test.user@example.com` or `second.user@example.com` with any password.
 
 The dev database is `data/accountable.db` (git-ignored). It is created and filled with sample data the first time the backend starts. The tests use their own databases, and the end-to-end tests use ports 8001 and 5174, so they can run beside `npm run dev`.
 
@@ -44,6 +51,26 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
   - Outside the plan: CI failed on R-PIPE-4, a drag test that was already flaky on `main`. While a card is dragged, the target card slides into the gap, and the `dragCard` helper in `e2e/fixtures.ts` followed it, dropping one place short. It now holds still until the board settles, then drops (25 runs out of 25 passed). `docs/IMPROVE.md`, added earlier with the intent, was extended at Deploy with a "Mistakes seen" log.
   - Known gaps, left for later: the light-mode contrast gaps noted in the plan (Cerulean links, `--ink-faint`, white on Cerulean) are unchanged, since light mode must not change. In dark mode the global search results panel is black over black table panels, with only a soft shadow at its edge, because `--shadow-panel` stays without an outline as spec 2.6 asks.
 
+- **Multi-user** (branch `multi-user`), following `docs/changes/multi-user/plan.md` phases 1 to 3:
+  - Backend: settings from the environment or `.env` (`config.py`); Supabase tokens checked against its JWKS (`auth.py`), with a test key and a stand-in for Supabase Auth under `/api/test/supabase/auth/v1/` in test mode; every API route but `/api/health` and `/api/auth/config` needs a signed-in person; a `users` table filled on each person's first request; `created_by` and `updated_by` on every record, set by the API; Alembic migrations (`0001` the schema as on `main`, `0002` users and who), with an old database stamped at `0001` and upgraded; `/api/me` and `/api/search`. `npm start` serves the built frontend from the API (`serve.py`), and `render.yaml` deploys it.
+  - Frontend: the sign-in screen and `AuthGate`; the session in `features/auth/session.ts` (the only code that uses `@supabase/auth-js`); a `401` ends the session with a message; "Added by" and "Last changed by" on record pages and the creator on timeline entries; `features/search/GlobalSearch.tsx` asks the API; `features/auth/UserMenu.tsx` (Radix dropdown) holds the name, email, theme and Sign out, replacing `ThemeToggle`; `lib/theme.ts` has System, which follows the device.
+  - Tests: 302 Vitest, about 250 pytest, about 60 Playwright. End-to-end tests sign in once through the screen in a `setup` project and reuse the saved session.
+  - Built differently from the plan:
+    - `scripts/dev-test.mjs` runs `dev:test`, rather than a one-line npm script, so its environment variables work in Windows' shell too.
+    - `ui/Logo.tsx` was moved out of `AppShell.tsx` so the sign-in screen can use it.
+    - The backend runs through `create_app()` with uvicorn's `--factory`: the app needs settings that a module-level `app` couldn't have at import time.
+    - A `created_by` or `updated_by` in a request body is refused with `422` (the existing rule against unknown fields), rather than ignored.
+    - The stand-in accepts any password for the two test users, so the wrong-password end-to-end test uses an unknown email.
+    - The seed module now needs `--reset` (which `npm run seed` passes), and refuses any database that isn't a local SQLite file, so it can't empty the shared database.
+    - `npm start` runs `uv run --no-sync`, so Render doesn't reinstall at start.
+    - The test factories needed no change: the API sets who, from the signed-in test person.
+    - The top bar's search field is 140px at most window widths below 1280px (was 150px), so the initials button fits at 1024px.
+    - The end-to-end session is saved in `test-results/.auth/user.json`, not `playwright/.auth/`: gitleaks scans the files on disk and flags the saved test token, and `test-results/` is already a generated folder it skips, so no rule changed.
+    - ui-check ran once at the end of phase 3, covering the screens of all three phases, rather than after each phase.
+  - ui-check (end of phase 3, `npm run dev:test`, Light, Dark and System, 1440px and 1024px) found, and these were fixed: at 1024px the search dropdown ran off the right edge (below 1280px it now opens leftwards from the field) and the initials button was squashed to 20px (it no longer shrinks); `e2e/layout.spec.ts` now checks both. Timeline entries got the dot from `users.md` ("Nov 12 · Sample data"). It also reported that the account menu didn't open on its clicks, but its clicks on table rows failed the same way, and the end-to-end tests open the menu with real clicks, so this is put down to its tool.
+  - Outside the plan: the R-THEME-4 test intercepted `/src/main.tsx` only without a query string; once, a file edited during a run made Vite ask for `main.tsx?t=…` and the test failed. It now matches any query string.
+  - Known gaps: in dark mode the search field's clear button is the browser's own white cross, as it was on `main`. Search ignores case the same way on SQLite and Postgres for A to Z only; Postgres's `lower()` also lowercases accented capitals, SQLite's doesn't. The dashboard's "today" on Render is UTC (an open question in `spec.md`).
+
 ## Decisions made while building
 
 - The dashboard's headline tiles show full amounts ($186,625), as the mockup does, rather than shortened ones. Following spec 2.6, the mockups decide looks.
@@ -64,5 +91,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - The page's minimum width is 1000px, not 1024px, so a 1024px window with a vertical scrollbar doesn't scroll sideways (found by the ui-check agent). `e2e/layout.spec.ts` checks it with scrollbars shown, since headless Chrome hides them.
 
 ## Next
+
+- Multi-user success criterion 6, by hand: fill in `.env` from `.env.example`, then `npm run build` and `npm start`, and sign in against Supabase. Record the result here.
 
 - The manual acceptance check in `docs/specs/testing.md`, including step 10 (dark mode), done by a person in Chrome with the console open. Record the result here.

@@ -1,4 +1,4 @@
-"""SQLAlchemy Core table definitions (spec 2.2)."""
+"""SQLAlchemy Core table definitions. Every change here comes with a migration in backend/migrations/."""
 
 from datetime import UTC, datetime
 
@@ -28,6 +28,33 @@ def _stamps() -> list[Column]:
     ]
 
 
+def _who(table: str) -> list[Column]:
+    """Who added the row and who last changed it (R-WHO-1)."""
+    return [
+        Column(
+            "created_by",
+            String,
+            ForeignKey("users.id", name=f"fk_{table}_created_by_users"),
+            nullable=False,
+        ),
+        Column(
+            "updated_by",
+            String,
+            ForeignKey("users.id", name=f"fk_{table}_updated_by_users"),
+            nullable=False,
+        ),
+    ]
+
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", String, primary_key=True),  # the Supabase user id, or 'sample-data'
+    Column("email", String),
+    Column("name", String, nullable=False),
+    *_stamps(),
+)
+
 organizations = Table(
     "organizations",
     metadata,
@@ -37,6 +64,7 @@ organizations = Table(
     Column("industry", String),
     Column("notes", Text),
     *_stamps(),
+    *_who("organizations"),
 )
 
 contacts = Table(
@@ -50,6 +78,7 @@ contacts = Table(
     Column("status", String, nullable=False),
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
     *_stamps(),
+    *_who("contacts"),
     CheckConstraint("status IN ('lead','qualified','customer')", name="contact_status"),
     Index("ix_contacts_organization_id", "organization_id"),
 )
@@ -70,6 +99,7 @@ deals = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id", ondelete="SET NULL")),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL")),
     *_stamps(),
+    *_who("deals"),
     CheckConstraint(f"stage {STAGE_CHECK}", name="deal_stage"),
     CheckConstraint(f"furthest_stage {STAGE_CHECK}", name="deal_furthest_stage"),
     CheckConstraint("value >= 0", name="deal_value"),
@@ -91,6 +121,7 @@ activities = Table(
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE")),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE")),
     *_stamps(),
+    *_who("activities"),
     CheckConstraint("type IN ('note','call','email')", name="activity_type"),
     CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="activity_link"),
     Index("ix_activities_contact_id", "contact_id"),

@@ -16,12 +16,13 @@ You check how Accountable looks and behaves in the browser, using the Playwright
 ## Before you start
 
 1. Read `.claude/skills/brand/skill.md` (fonts, colours, tone) `docs/specs/visual-design.md`, and the Screen sections of the area files in `docs/specs/` for the screens you check.
-2. The app must already be running. Use `http://localhost:5173`, unless you're given another URL. If it doesn't load, stop and report that it isn't running (`npm run dev` starts it). Don't try to start it yourself.
-3. Use a window 1440 by 900 (`browser_resize`). Also check at 1024 wide when the spec's layout rules apply.
+2. The app must already be running in test mode. Use `http://localhost:5175`, unless you're given another URL. If it doesn't load, stop and report that it isn't running (`npm run dev:test` starts it, with its own sample data and a stand-in for Supabase Auth). Don't try to start it yourself, and don't use the dev app on 5173, which signs in through the real Supabase.
+3. Sign in on the sign-in screen as Test User: email `test.user@example.com`, any password. Click "Sign in": the guard refuses the Enter key. Never type anyone's real email or password.
+4. Use a window 1440 by 900 (`browser_resize`). Also check at 1024 wide when the spec's layout rules apply.
 
 ## What to check
 
-Unless you're given a list, check these pages: the dashboard (`/`), Pipeline, Deals, Contacts, Organizations, and one record page each for a deal, a contact and an organization (open the first row of each table). Check each page in light mode, then again in dark mode, using the toggle in the top bar.
+Unless you're given a list, check these pages: the sign-in screen (before you sign in), the dashboard (`/`), Pipeline, Deals, Contacts, Organizations, and one record page each for a deal, a contact and an organization (open the first row of each table). Check each page in light mode, then again in dark mode, by picking Light or Dark under Theme in the user menu (the initials button at the right of the top bar). Set it back to Light when you finish.
 
 On each page:
 

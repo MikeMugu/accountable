@@ -243,22 +243,29 @@ class DealRow(Deal):
     is_late: bool
 
 
-class OrganizationDetail(Organization):
+class Who(BaseModel):
+    """Who added a record and who last changed it (R-WHO-1)."""
+
+    created_by_name: str
+    updated_by_name: str
+
+
+class OrganizationDetail(Organization, Who):
     contacts: list[ContactRow]
     deals: list[DealRow]
 
 
-class ContactDetail(Contact):
+class ContactDetail(Contact, Who):
     organization: Ref | None
     deals: list[DealRow]
 
 
-class DealDetail(DealRow):
+class DealDetail(DealRow, Who):
     organization: Ref | None
     contact: Ref | None
 
 
-class Activity(BaseModel):
+class Activity(Who):
     id: int
     type: ActivityType
     description: str
@@ -282,6 +289,11 @@ class TimelineEntry(BaseModel):
     done: bool | None = None
     contact: Ref | None = None
     deal: Ref | None = None
+    # Activities only: system entries record no person.
+    created_at: str | None = None
+    created_by_name: str | None = None
+    updated_at: str | None = None
+    updated_by_name: str | None = None
 
 
 class DeletePreview(BaseModel):
@@ -366,3 +378,45 @@ class Dashboard(BaseModel):
     pipeline: list[PipelineStage]
     follow_ups: FollowUps
     recent: list[TimelineEntry]
+
+
+# People and sign-in
+
+
+class Me(BaseModel):
+    id: str
+    name: str
+    email: str | None
+
+
+class AuthConfig(BaseModel):
+    supabase_url: str
+    publishable_key: str
+
+
+# Search
+
+
+class SearchOrganization(BaseModel):
+    id: int
+    name: str
+    industry: str | None
+
+
+class SearchContact(BaseModel):
+    id: int
+    name: str
+    organization_name: str | None
+
+
+class SearchDeal(BaseModel):
+    id: int
+    name: str
+    organization_name: str | None
+    stage: Stage
+
+
+class SearchResults(BaseModel):
+    organizations: list[SearchOrganization]
+    contacts: list[SearchContact]
+    deals: list[SearchDeal]

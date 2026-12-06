@@ -1,56 +1,121 @@
 /**
  * Shared end-to-end fixtures:
+ * - every test starts signed in as Test User (saved by auth.setup.ts), unless it uses `signedOut`;
  * - the database is reseeded before every test, so tests don't depend on each other;
- * - a test fails if the page logs a console error, throws, or requests anything off this machine.
+ * - a test fails if the page logs a console error, throws, or requests anything off this machine,
+ *   so nothing ever reaches Supabase. A test that expects a failed request lists it in
+ *   `allowedErrors`.
  */
-import { type APIRequestContext, test as base, expect, type Locator, type Page } from "@playwright/test";
+import fs from "node:fs";
+
+import {
+  type APIRequestContext,
+  type Browser,
+  test as base,
+  expect,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 export { expect };
 
-type Fixtures = { api: Api };
+/** Test User's saved session. Same path as in playwright.config.ts. */
+export const SIGNED_IN = "test-results/.auth/user.json";
+
+export const TEST_USER = { name: "Test User", email: "test.user@example.com" };
+export const SECOND_USER = { name: "Second User", email: "second.user@example.com" };
+
+type Fixtures = { api: Api; signedOut: Page; allowedErrors: RegExp[] };
+
+/** Fail the test on console errors, page errors and requests off this machine. */
+function watch(page: Page, allowed: RegExp[]): string[] {
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    const text = message.text();
+    if (message.type() === "error" && !allowed.some((pattern) => pattern.test(text))) {
+      problems.push(`console.error: ${text}`);
+    }
+  });
+  page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.protocol.startsWith("http") && !["localhost", "127.0.0.1"].includes(url.hostname)) {
+      problems.push(`request off this machine: ${req.url()}`);
+    }
+  });
+  return problems;
+}
+
+async function resetDatabase(request: APIRequestContext) {
+  const reset = await request.post("/api/test/reset");
+  expect(reset.ok(), "reset the test database").toBeTruthy();
+}
 
 export const test = base.extend<Fixtures>({
-  page: async ({ page, request }, use) => {
-    const reset = await request.post("/api/test/reset");
-    expect(reset.ok(), "reset the test database").toBeTruthy();
-
-    const problems: string[] = [];
-    page.on("console", (message) => {
-      if (message.type() === "error") problems.push(`console.error: ${message.text()}`);
-    });
-    page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
-    page.on("request", (req) => {
-      const url = new URL(req.url());
-      if (url.protocol.startsWith("http") && !["localhost", "127.0.0.1"].includes(url.hostname)) {
-        problems.push(`request off this machine: ${req.url()}`);
-      }
-    });
+  allowedErrors: [[], { option: true }],
+  page: async ({ page, request, allowedErrors }, use) => {
+    await resetDatabase(request);
+    const problems = watch(page, allowedErrors);
     await use(page);
     expect(problems, "console errors, page errors and outside requests").toEqual([]);
   },
+  /** A page in a fresh browser with no session. */
+  signedOut: async ({ browser, request, allowedErrors }, use) => {
+    await resetDatabase(request);
+    const context = await (browser as Browser).newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    const problems = watch(page, allowedErrors);
+    await use(page);
+    await context.close();
+    expect(problems, "console errors, page errors and outside requests").toEqual([]);
+  },
   api: async ({ request }, use) => {
-    await use(new Api(request));
+    await use(new Api(request, savedToken()));
   },
 });
 
-/** Reads and writes through the API, to set up a test or check what the screen shows. */
+/** The access token in Test User's saved session. */
+function savedToken(): string {
+  const state = JSON.parse(fs.readFileSync(SIGNED_IN, "utf-8"));
+  const entry = state.origins
+    .flatMap((origin: { localStorage: { name: string; value: string }[] }) => origin.localStorage)
+    .find((item: { name: string }) => item.name === "accountable-auth");
+  return JSON.parse(entry.value).access_token;
+}
+
+/** Sign in through the sign-in screen, on whatever page is open. */
+export async function signInAs(page: Page, user: { email: string }) {
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Password").fill("any password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeHidden();
+}
+
+/** Reads and writes through the API as Test User, to set up a test or check what the screen shows. */
 export class Api {
-  constructor(private request: APIRequestContext) {}
+  private headers: Record<string, string>;
+
+  constructor(
+    private request: APIRequestContext,
+    token: string,
+  ) {
+    this.headers = { Authorization: `Bearer ${token}` };
+  }
 
   async get<T = any>(path: string): Promise<T> {
-    const response = await this.request.get(`/api${path}`);
+    const response = await this.request.get(`/api${path}`, { headers: this.headers });
     expect(response.ok(), `GET ${path}`).toBeTruthy();
     return response.json();
   }
 
   async post<T = any>(path: string, body: unknown): Promise<T> {
-    const response = await this.request.post(`/api${path}`, { data: body });
+    const response = await this.request.post(`/api${path}`, { data: body, headers: this.headers });
     expect(response.ok(), `POST ${path}: ${await response.text()}`).toBeTruthy();
     return response.json();
   }
 
   async patch<T = any>(path: string, body: unknown): Promise<T> {
-    const response = await this.request.patch(`/api${path}`, { data: body });
+    const response = await this.request.patch(`/api${path}`, { data: body, headers: this.headers });
     expect(response.ok(), `PATCH ${path}`).toBeTruthy();
     return response.json();
   }

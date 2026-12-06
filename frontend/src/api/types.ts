@@ -17,3 +17,6 @@ export type PipelineColumn = S["PipelineColumn"];
 export type Dashboard = S["Dashboard"];
 export type FollowUp = S["FollowUp"];
 export type Ref = S["Ref"];
+export type Me = S["Me"];
+export type AuthConfig = S["AuthConfig"];
+export type SearchResults = S["SearchResults"];
