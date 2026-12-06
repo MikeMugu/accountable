@@ -6,7 +6,8 @@ The organization record. Its fields, table columns, page and delete rule are in 
 
 ```
 organizations
-  id, name NOT NULL, website, industry, notes
+  id, name NOT NULL, website, industry, notes,
+  created_by NOT NULL -> users.id, updated_by NOT NULL -> users.id   -- R-WHO-1
 ```
 
 ## API
@@ -15,7 +16,7 @@ organizations
 |---|---|
 | `GET /organizations` | List, with `contact_count`, `open_deal_count`, `open_value` |
 | `POST /organizations` | Create |
-| `GET /organizations/{id}` | Detail, with its `contacts` and `deals` |
+| `GET /organizations/{id}` | Detail, with its `contacts` and `deals`, and who added and last changed it |
 | `PATCH /organizations/{id}` | Update |
 | `DELETE /organizations/{id}` | Delete |
 | `GET /organizations/{id}/delete-preview` | `{contacts: n, deals: n}` kept with no organization |

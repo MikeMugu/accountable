@@ -17,6 +17,7 @@ The pipeline board. Part of the spec. Start at `docs/spec.md`, which summarizes 
 ## Design
 
 - Positions are whole numbers that start at 0 in each column. A move renumbers the source and target columns in the same transaction.
+- A move records the person and time on the dragged deal only. The other deals whose positions are renumbered keep their `updated_by` and `updated_at` (R-WHO-4).
 - The pipeline move is optimistic: the cache is updated when the card is dropped and rolled back if the server returns an error.
 
 ### API

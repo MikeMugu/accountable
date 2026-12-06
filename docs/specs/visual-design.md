@@ -1,17 +1,18 @@
 # Visual design and light and dark mode
 
-The look of every screen, its tokens, and the light and dark modes. Each screen's own layout is in its area file. Part of the spec. Start at `docs/spec.md`, which summarizes the whole product and lists every area file.
+The look of every screen, its tokens, and the light and dark modes, including the System choice. Each screen's own layout is in its area file. Part of the spec. Start at `docs/spec.md`, which summarizes the whole product and lists every area file.
 
 ## Requirements
 
 ### Light and dark mode
 
-- **R-THEME-1** The app has a light mode and a dark mode. Light mode is the default.
-- **R-THEME-2** A toggle in the top bar switches between them on every page, straight away, with no reload. It is an icon button labelled "Switch to dark mode" in light mode (moon icon) and "Switch to light mode" in dark mode (sun icon), and works with the keyboard.
-- **R-THEME-3** The choice is kept in the browser's `localStorage`, under the key `accountable-theme`, with the value `light` or `dark`. It survives a reload and a restart of the app. A missing or unknown value, or a browser that blocks storage, gives light mode.
-- **R-THEME-4** The saved mode is applied before the page first paints, so a dark-mode user never sees a flash of light mode.
-- **R-THEME-5** Every section, dialog, menu, toast, form field, chart and empty state follows the mode. Light mode looks exactly as it did before dark mode existed, apart from the toggle.
+- **R-THEME-1** The app has a light mode and a dark mode, and three theme choices: Light, Dark and System. Light is the default.
+- **R-THEME-2** The theme is chosen in the user menu under your initials (R-USER-4), as three radio items: Light, Dark and System, with the current choice ticked. Picking one changes every part of the page straight away, with no reload. There is no other theme control.
+- **R-THEME-3** The choice is kept in the browser's `localStorage`, under the key `accountable-theme`, with the value `light`, `dark` or `system`. It survives a reload, a restart of the app and signing out, and belongs to the browser, not to the person. A missing or unknown value, or a browser that blocks storage, gives Light.
+- **R-THEME-4** The saved mode is applied before the page first paints, so a dark-mode user never sees a flash of light mode. That includes System on a device set to dark, and the sign-in screen.
+- **R-THEME-5** Every section, dialog, menu, toast, form field, chart, empty state and the sign-in screen follows the mode. Light mode looks exactly as it did before dark mode existed, apart from the top bar's initials button in place of the old dark mode button.
 - **R-THEME-6** In dark mode, all text meets a contrast of at least 4.5:1 against the surface it sits on, as in Contrast below.
+- **R-THEME-7** System follows the device's light or dark setting (`prefers-color-scheme`). If the device's setting changes while the app is open, the app follows it straight away.
 
 ## Design
 
@@ -103,8 +104,8 @@ The tints, quiet greys and control border get dark values in the same block: tin
 - The page background is `--page`. Content sits on panels (`--panel`: white in light mode, black in dark mode) with rounded corners, a soft shadow and no outline. Wherever this spec says "white panel", dark mode uses the black panel.
 - Panels never have a border on one side only, and there is no rule across the top of the page.
 - Gradients are rare: at most a faint one in the dashboard's line chart area fill.
-- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The dashboard and pipeline match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference. The mockups are light mode. Dark mode has the same layout, components, type and spacing, with the dark tokens.
-- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold, in `--ink`), a thin divider, the five nav items with outline icons (Dashboard, Pipeline, Deals, Contacts, Organizations), a search field, the light/dark toggle (R-THEME-2) and the "Add deal" button. The toggle is a quiet icon button the same height as the search field, with a tooltip that repeats its label. The active nav item has a light ink tint, `--ink` text in semibold and a Sea Green-ink icon. The search field has a soft grey fill, shows a Ctrl K hint (Cmd K on a Mac), and Ctrl+K or Cmd+K focuses it from any page.
+- **The target design is in `docs/mockups/final-dashboard.html` and `final-pipeline.html`, with a screenshot (`.png`) beside each.** The dashboard and pipeline match them in layout, components, colors, type and spacing. Other screens (tables, record pages and dialogs) use the same top bar, page title, panels and type. Where this text and the mockups differ, the mockups win on looks and this spec wins on behavior. The design is mockup C (Workspace), with the sales funnel and pipeline board from mockup B, and the funnel drawn as a funnel shape. Mockups A, B and C are kept only for reference. The mockups are light mode. Dark mode has the same layout, components, type and spacing, with the dark tokens. The mockups don't show the search dropdown, the initials button, the user menu or the sign-in screen; those follow this spec, `search.md` and `users.md`, with the same panels, type and tokens.
+- Navigation is a floating top bar: a white panel, 16px from the top and sides of the window, with rounded corners. It has the Accountable logo (a Midnight square with a Sea Green chevron, plus the wordmark in Instrument Sans bold, in `--ink`), a thin divider, the five nav items with outline icons (Dashboard, Pipeline, Deals, Contacts, Organizations), the search field (`search.md`), the "Add deal" button and, at the right end, the initials button that opens the user menu (`users.md`). The active nav item has a light ink tint, `--ink` text in semibold and a Sea Green-ink icon. The search field has a soft grey fill and shows a Ctrl K hint (Cmd K on a Mac). The top bar fits on one line at 1024px.
 - The content is at most 1440px wide, with 24px side padding.
 - Each page opens with a title in Instrument Sans, semibold, at 28px. The dashboard's title is the greeting. The page subtitle sits under the title in `--ink-muted`, and the page's actions sit on the right.
 - Spacing uses a 4px scale. Body text is 14px and table text is 14px with 44px rows.
@@ -127,18 +128,21 @@ The tints, quiet greys and control border get dark values in the same block: tin
 
 ### How the mode is applied
 
-- **The mode** is the `data-theme` attribute on `<html>`: absent for light, `dark` for dark. A short inline script in `frontend/index.html` reads `localStorage` and sets it before the app loads (R-THEME-4). After that, `lib/theme.ts` is the only code that reads or writes the attribute and the stored value, and `ThemeToggle` uses it. No React context is needed, because everything that changes with the mode does so through CSS tokens.
+- **The mode** is the `data-theme` attribute on `<html>`: absent for light, `dark` for dark. It always holds the mode in use, never `system`: for System it is worked out from `prefers-color-scheme`.
+- A short inline script in `frontend/index.html` reads `localStorage`, works out the mode, System included, and sets the attribute before the app loads (R-THEME-4).
+- After that, `lib/theme.ts` is the only code that reads or writes the attribute and the stored choice. While the choice is System, it listens for changes to `prefers-color-scheme` and updates the attribute (R-THEME-7), and it stops listening when another choice is made. `UserMenu` uses it.
+- No React context is needed, because everything that changes with the mode does so through CSS tokens.
 
 ## Tests
 
 ### Frontend (Vitest, `frontend/src/**/*.test.ts(x)`)
 
-- `lib/theme.test.ts`: light is the default; a stored `dark` is read back; a missing, unknown or unreadable value gives light; saving writes the key and sets or removes `data-theme` (R-THEME-1, R-THEME-3).
-- `ui/ThemeToggle.test.tsx`: the button's label and icon match the mode, and clicking it switches the mode and saves it (R-THEME-2).
+- `lib/theme.test.ts`: Light is the default; a stored `dark` or `system` is read back; a missing, unknown or unreadable value gives Light; saving writes the key and sets or removes `data-theme`; System sets the mode from `prefers-color-scheme` and follows a change to it, and stops following once Light or Dark is picked (R-THEME-1, R-THEME-3, R-THEME-7).
+- `features/auth/UserMenu.test.tsx`: the current choice is ticked, and picking each of the three applies and saves it (R-THEME-2).
 - `theme/tokens.test.ts`: reads `tokens.css` and checks that, in dark mode, each text token is at least 4.5:1 against `--page` and `--panel`, and the chart tooltip text is 4.5:1 on the tooltip in both modes (R-THEME-6).
 
 ### End to end (Playwright, `e2e/`)
 
 | File | Covers |
 |---|---|
-| `theme.spec.ts` | A fresh browser opens in light mode; the toggle switches to dark mode, which changes the page and panel colors on the dashboard and the pipeline at once; the mode is kept after a reload and on another page; with the app's own code held back, index.html alone applies a saved dark mode; form and delete dialogs open on the dark panel; the toggle switches back to light, which is kept too (R-THEME-1 to R-THEME-5) |
+| `theme.spec.ts` | A fresh browser opens in light mode; Dark in the user menu changes the page and panel colors on the dashboard and the pipeline at once; the mode is kept after a reload, on another page and on the sign-in screen after signing out; with the app's own code held back, index.html alone applies a saved dark mode, and a saved System on an emulated dark device; form and delete dialogs open on the dark panel; with System picked, switching the emulated device between light and dark switches the app; Light switches back and is kept too (R-THEME-1 to R-THEME-5, R-THEME-7) |

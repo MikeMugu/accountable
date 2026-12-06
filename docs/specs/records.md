@@ -48,6 +48,7 @@ A lead is a contact with the lead status, so there is no separate list of leads.
 - **R-PAGE-2** The contact page shows the contact's details, a link to its organization, its deals, and its timeline.
 - **R-PAGE-3** The deal page shows the deal's details, links to its organization and main contact, and its timeline.
 - **R-PAGE-4** Each page has edit and delete actions. After a delete, the app goes back to the record's table.
+- **R-PAGE-5** Each page shows who added the record and who last changed it (R-WHO-2, in `users.md`).
 
 ## Design
 
@@ -61,7 +62,7 @@ A lead is a contact with the lead status, so there is no separate list of leads.
 
 **Record pages.** The title is the record name, and the header also has its pill (status or stage) and the Edit and Delete buttons. The page has two columns:
 
-- The left column, 4 of 12, holds a details panel and a linked records panel.
+- The left column, 4 of 12, holds a details panel and a linked records panel. The foot of the details panel says who added the record and who last changed it (R-WHO-2).
 - The right column, 8 of 12, holds the timeline with "Log activity" at the top.
 
 Timeline entries are described in `activities.md`.
@@ -75,7 +76,7 @@ Timeline entries are described in `activities.md`.
 | File | Covers |
 |---|---|
 | `test_validation.py` | Required fields for each record (R-REC-1); email format (R-REC-2); value and probability limits (R-REC-3); the website scheme (R-REC-4); defaults (R-REC-5); an activity needing a contact or a deal; the shape of 422 responses |
-| `test_crud.py` | Create, read, update and delete for each resource; 404 for missing records; list fields such as `contact_count`, `open_value` and `is_late` |
+| `test_crud.py` | Create, read, update and delete for each resource; 404 for missing records; list fields such as `contact_count`, `open_value` and `is_late`; detail responses include who added and last changed the record |
 | `test_delete.py` | Every delete rule (R-DEL-2 to R-DEL-5), including an activity linked to both records deleted from either side; the counts in each `delete-preview` |
 
 ### Frontend (Vitest, `frontend/src/**/*.test.ts(x)`)
@@ -84,6 +85,7 @@ Timeline entries are described in `activities.md`.
 - `ui/DataTable.test.tsx`: search across columns ignores case; sorting by heading and reversing, with text sorted ignoring case; the contacts status filter combined with search (R-TBL-1, R-TBL-2, R-TBL-5).
 - `ui/ConfirmDelete.test.tsx`: the dialog names the record and the linked records for each type, and Cancel is the default (R-DEL-1).
 - `ui/form/RecordForm.test.tsx`: errors show next to the fields, and the first invalid field gets focus.
+- `ui/AddedBy.test.tsx`: shows who added the record, and who last changed it only when it has changed since (R-PAGE-5).
 
 ### End to end (Playwright, `e2e/`)
 

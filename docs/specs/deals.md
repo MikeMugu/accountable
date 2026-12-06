@@ -39,9 +39,11 @@ deals
   position INTEGER NOT NULL,               -- order within its stage column
   furthest_stage NOT NULL,                 -- furthest open stage reached, for the funnel
   organization_id NULL -> organizations.id ON DELETE SET NULL,
-  contact_id NULL -> contacts.id ON DELETE SET NULL
+  contact_id NULL -> contacts.id ON DELETE SET NULL,
+  created_by NOT NULL -> users.id, updated_by NOT NULL -> users.id   -- R-WHO-1
 ```
 
+- When a stage change makes a contact a customer or reverts them (R-STG-4, R-STG-7), the contact's `updated_by` is the person who changed the deal's stage (R-WHO-4).
 - R-STG-7 uses the latest `became_customer` event for that deal and contact to find the status to go back to, and records a `customer_reverted` event. If there is no such event, the win didn't change the contact's status, so nothing is reverted.
 
 ### API
@@ -49,7 +51,7 @@ deals
 | Method and path | Purpose |
 |---|---|
 | `GET /deals` | List, with organization name, contact name and `is_late` |
-| `POST`, `GET`, `PATCH`, `DELETE /deals[/{id}]` | A PATCH that changes `stage` runs the stage-change rules |
+| `POST`, `GET`, `PATCH`, `DELETE /deals[/{id}]` | The detail includes who added and last changed it. A PATCH that changes `stage` runs the stage-change rules |
 | `GET /deals/{id}/delete-preview` | `{activities: n}` |
 | `GET /deals/{id}/timeline` | Activities and events, newest first |
 

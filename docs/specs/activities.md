@@ -21,6 +21,7 @@ activities
   follow_up_date NULL, done INTEGER NOT NULL DEFAULT 0,
   contact_id NULL -> contacts.id ON DELETE CASCADE,
   deal_id NULL -> deals.id ON DELETE CASCADE,
+  created_by NOT NULL -> users.id, updated_by NOT NULL -> users.id,   -- R-WHO-1
   CHECK (contact_id IS NOT NULL OR deal_id IS NOT NULL)
 
 events                                      -- system timeline entries
@@ -32,6 +33,7 @@ events                                      -- system timeline entries
   contact_id NULL -> contacts.id ON DELETE CASCADE
 ```
 
+- System entries record no person, so they show no name. Marking a follow-up done is a change by the person who ticked it (R-WHO-4).
 - A `stage_changed` event sets `deal_id`. A `became_customer` event sets `contact_id`, `deal_id` (so its text can name the deal) and `previous_status`. Deleting that deal deletes the entry too, which is acceptable.
 
 ### API
@@ -40,11 +42,11 @@ The contact and deal timelines are listed in `contacts.md` and `deals.md`.
 
 | Method and path | Purpose |
 |---|---|
-| `POST /activities`, `GET`, `PATCH`, `DELETE /activities/{id}` | Create, read, update, delete. `done` is set through PATCH |
+| `POST /activities`, `GET`, `PATCH`, `DELETE /activities/{id}` | Create, read, update, delete. `done` is set through PATCH. Responses include who added and last changed it |
 
 ### Screen
 
-Each timeline entry has an icon (note, call, email or system), the description, the date and the linked records, plus a follow-up chip that shows the date, overdue in Raspberry, and a "Mark done" action. System entries are shown in a quieter muted style.
+Each timeline entry has an icon (note, call, email or system), the description, the date, who added it (activities only, R-WHO-3) and the linked records, plus a follow-up chip that shows the date, overdue in Raspberry, and a "Mark done" action. System entries are shown in a quieter muted style.
 
 ## Tests
 
