@@ -13,7 +13,8 @@ body {
   color: var(--ink);
   background: var(--page);
   -webkit-font-smoothing: antialiased;
-  min-width: 1024px;
+  /* A 1024px window less room for a vertical scrollbar, so 1024px works without sideways scrolling. */
+  min-width: 1000px;
 }
 a {
   color: inherit;

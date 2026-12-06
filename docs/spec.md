@@ -638,6 +638,7 @@ Besides these, every page, form, record page, timeline, chart, shared UI compone
 | File | Covers |
 |---|---|
 | `smoke.spec.ts` | The app opens on the dashboard, and every nav item opens its page with sample data and no console errors |
+| `layout.spec.ts` | In a 1024px window with scrollbars shown, the dashboard, the pipeline, the three lists and a record of each kind have no sideways scrolling |
 | `organizations.spec.ts` | Add, search, sort, edit and delete; the organization page lists its contacts and deals; deleting keeps them with no organization |
 | `contacts.spec.ts` | The same table actions; the status filter; the contact page shows its organization, deals and timeline; deleting keeps its deals and removes its activities |
 | `deals.spec.ts` | The same table actions; a late deal is marked; changing the stage in the form resets the probability; deleting removes its activities from the contact's timeline |

@@ -9,7 +9,7 @@ Run this at Deploy, after the review fixes and before the merge.
 
 ## Mistakes seen
 
-- dark-mode: work outside the plan that nothing recorded or described: an unused `data-mode` attribute, a test fix and a new doc missing from STATUS.md, and an e2e test checking fixed colours where the plan said to compare tokens. Seen 3 times in one review; added to AGENTS.md ("Before you say a change is done") and docs/review.md.
+- dark-mode: work outside the plan that nothing recorded or described: an unused `data-mode` attribute, a test fix and a new doc missing from STATUS.md, and an e2e test checking fixed colours where the plan said to compare tokens. Seen 3 times in one review; added to AGENTS.md ("Before you say a change is done"), which covers all three. docs/review.md now also checks the Proof and unrecorded work; unused code was already its "Described by spec.md" pass. The attribute was removed after the review.
 - dark-mode: feedback on the look misread, so the change went the wrong way, and the person had to ask whether the app had been rebuilt. Added to AGENTS.md ("When the person gives feedback on the look").
 - dark-mode: Windows Application Control blocked a launcher written by uv, after `uvicorn.exe` in the MVP. The fix is recorded in STATUS.md under "Decisions made while building".
 - dark-mode: a flaky drag test (R-PIPE-4) failed CI on `main` and on the branch. Fixed in `e2e/fixtures.ts`.

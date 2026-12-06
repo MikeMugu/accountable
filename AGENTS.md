@@ -25,7 +25,7 @@ Update `docs/STATUS.md` when you finish a piece of work, including fixes made ou
 
 Before you say a change is done, read `git diff main...HEAD` against the plan and the spec. Remove anything neither describes (such as an attribute nothing reads), and record in `docs/STATUS.md` anything built differently from the plan, with the reason.
 
-When the person gives feedback on the look, say in one line what you understood and which token you will change, and confirm the app on screen has picked up the change.
+When the person gives feedback on the look, say in one line what you understood and which token you will change, and confirm the app on screen has picked up the change: check that the dev server reloaded, or take a screenshot, before asking the person to look.
 
 At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`.
 

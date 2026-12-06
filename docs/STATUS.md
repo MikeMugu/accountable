@@ -40,7 +40,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
   - Dark mode was checked on every screen at 1440px and 1024px, including a dragged card, the focus ring, hover rows, search results, dialogs, toasts and tooltips. Black dialogs disappeared over black table panels, so the dark lift and dialog shadows got a hairline ring. Other dark looks were tried after review (a brighter Raspberry and a stronger red tint on the overdue rows, then a charcoal page with dark green panels) and were reverted at the user's request, back to the values above.
   - Tests: 246 Vitest (new: `lib/theme.test.ts`, `ui/ThemeToggle.test.tsx`, `theme/tokens.test.ts`, and a top bar test in `AppShell.test.tsx`), 170 pytest, 45 Playwright (new: `e2e/theme.spec.ts`, 3 tests). `npm run check` passes.
   - Screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`. They were taken from the end-to-end test server, which seeds the same sample data into its own database, so the dev database was not reset.
-  - Outside the plan: CI failed on R-PIPE-4, a drag test that was already flaky on `main`. While a card is dragged, the target card slides into the gap, and the `dragCard` helper in `e2e/fixtures.ts` followed it, dropping one place short. It now holds still until the board settles, then drops (25 runs out of 25 passed). `docs/IMPROVE.md` was also added, since AGENTS.md already pointed to it.
+  - Outside the plan: CI failed on R-PIPE-4, a drag test that was already flaky on `main`. While a card is dragged, the target card slides into the gap, and the `dragCard` helper in `e2e/fixtures.ts` followed it, dropping one place short. It now holds still until the board settles, then drops (25 runs out of 25 passed). `docs/IMPROVE.md`, added earlier with the intent, was extended at Deploy with a "Mistakes seen" log.
   - Known gaps, left for later: the light-mode contrast gaps noted in the plan (Cerulean links, `--ink-faint`, white on Cerulean) are unchanged, since light mode must not change. In dark mode the global search results panel is black over black table panels, with only a soft shadow at its edge, because `--shadow-panel` stays without an outline as spec 2.6 asks.
 
 ## Decisions made while building
@@ -60,6 +60,7 @@ The dev database is `data/accountable.db` (git-ignored). It is created and fille
 - ESLint stays on version 9 because eslint-plugin-jsx-a11y doesn't support 10 yet.
 - gitleaks scans both the git history and the files on disk. `.gitleaks.toml` allows the git-ignored `.env` and installed or generated folders. gitleaks is installed separately (for example `winget install Gitleaks.Gitleaks` or `brew install gitleaks`).
 - Coverage leaves out tests, test helpers, generated types and `main.tsx`, which only mounts the app.
+- The page's minimum width is 1000px, not 1024px, so a 1024px window with a vertical scrollbar doesn't scroll sideways (found by the ui-check agent). `e2e/layout.spec.ts` checks it with scrollbars shown, since headless Chrome hides them.
 
 ## Next
 

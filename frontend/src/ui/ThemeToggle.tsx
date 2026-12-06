@@ -22,7 +22,6 @@ export function ThemeToggle() {
       className="icon-btn theme-toggle"
       aria-label={label}
       title={label}
-      data-mode={mode}
       onClick={toggle}
     >
       <Icon size={17} strokeWidth={1.75} aria-hidden />
