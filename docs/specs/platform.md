@@ -21,6 +21,7 @@ How Accountable runs, on this computer and on the web, how it is built, and its 
 - **R-DEPLOY-3** `render.yaml` describes the service: its build and start commands, its health check and the names of its settings. The values of the Supabase settings are entered in Render's dashboard, never written in the file.
 - **R-DEPLOY-4** `npm run build` builds the frontend, and `npm start` runs the built app the way Render runs it: one server on `http://localhost:8000` (or the `PORT` Render sets) using `DATABASE_URL`. Running both on this computer gives the same app as on Render, signed in against Supabase.
 - **R-DEPLOY-5** Any address that isn't under `/api` and isn't a built file gets the app's `index.html`, so a link to a record's page works when opened directly or refreshed.
+- **R-DEPLOY-6** In Postgres, row-level security is on for every table, with no policies, so Supabase's Data API can't read or write any data with the publishable key. The backend connects as the tables' owner, which row-level security doesn't apply to. Every migration that adds a table turns it on for that table.
 
 ### Sample data
 
@@ -211,7 +212,7 @@ The code is grouped by feature, so a new area of the product (for example invoic
 | File | Covers |
 |---|---|
 | `test_db.py` | Foreign keys are on; activities cascade with their contact; check constraints reject bad rows |
-| `test_migrations.py` | Migrating an empty database gives exactly the tables, columns and indexes in `tables.py`; a database from before this change keeps its data and gives its records to the Sample data user (R-RUN-3) |
+| `test_migrations.py` | Migrating an empty database gives exactly the tables, columns and indexes in `tables.py`; a database from before this change keeps its data and gives its records to the Sample data user (R-RUN-3); rendered for Postgres, the migrations turn on row-level security for every table, and on SQLite they leave it alone (R-DEPLOY-6) |
 | `test_config.py` | Test mode and `npm run dev` use the SQLite file even when `DATABASE_URL` is set; `npm start` uses `DATABASE_URL`; a missing setting stops startup with its name; the seed refuses a Postgres address (R-RUN-4, R-RUN-7, R-DEPLOY-2) |
 | `test_static.py` | With a built frontend, `/` and a record's address return `index.html`, a built file is served as itself, and `/api` paths are never answered with `index.html` (R-DEPLOY-1, R-DEPLOY-5) |
 | `test_seed.py` | Record counts within range; every status and stage present; won and lost deals spread over the past months, some older than 90 days; late deals; overdue, due-this-week and done follow-ups; events consistent with stages; winners' contacts are customers; every record added by Sample data; reseeding twice gives the same data, every timestamp comes from the seed date, never the clock, and nothing is dated later than the start of the seed day, so no sample entry can be ahead of the clock (R-SEED-1 to R-SEED-7) |

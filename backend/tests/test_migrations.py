@@ -1,11 +1,15 @@
 """The migrations build exactly the tables in tables.py, and keep old data (R-RUN-3)."""
 
+import importlib.util
+import io
+
 import pytest
 import sqlalchemy as sa
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy.exc import IntegrityError
 
 from backend.app.db import MIGRATIONS_DIR, make_engine, migrate
@@ -63,7 +67,7 @@ def _old_era_data(engine) -> None:
 def test_r_run_3_an_empty_file_matches_tables_py_exactly(file_engine):
     migrate(file_engine)
     assert _differences(file_engine) == []
-    assert _version(file_engine) == "0002"
+    assert _version(file_engine) == "0003"
 
 
 def test_r_run_3_migrating_twice_changes_nothing(file_engine):
@@ -107,7 +111,34 @@ def test_r_run_3_a_file_with_tables_but_no_history_is_stamped_then_upgraded(file
     with file_engine.begin() as conn:
         conn.exec_driver_sql("DROP TABLE alembic_version")  # as made by create_all on main
     migrate(file_engine)
-    assert _version(file_engine) == "0002"
+    assert _version(file_engine) == "0003"
     assert _differences(file_engine) == []
     with file_engine.connect() as conn:
         assert conn.execute(sa.select(organizations.c.created_by)).scalar() == "sample-data"
+
+
+def _rls_sql(dialect: str, step: str) -> str:
+    """The SQL migration 0003 runs on a dialect, rendered rather than run: tests have no Postgres."""
+    path = MIGRATIONS_DIR / "versions" / "0003_row_level_security.py"
+    spec = importlib.util.spec_from_file_location("rls_migration", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    buffer = io.StringIO()
+    context = MigrationContext.configure(
+        dialect_name=dialect, opts={"as_sql": True, "output_buffer": buffer}
+    )
+    with Operations.context(context):
+        getattr(module, step)()
+    return buffer.getvalue()
+
+
+def test_r_deploy_6_postgres_turns_on_rls_for_every_table():
+    sql = _rls_sql("postgresql", "upgrade")
+    for table in [*metadata.tables, "alembic_version"]:
+        assert f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY' in sql
+    assert 'ALTER TABLE "users" DISABLE ROW LEVEL SECURITY' in _rls_sql("postgresql", "downgrade")
+
+
+def test_r_deploy_6_sqlite_has_no_rls_so_nothing_runs():
+    assert _rls_sql("sqlite", "upgrade") == ""
