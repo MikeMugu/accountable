@@ -31,7 +31,7 @@ test.describe("Who added it", () => {
     await page.evaluate(() => localStorage.removeItem("accountable-auth"));
     await page.goto(address);
     await signInAs(page, SECOND_USER);
-    await page.getByRole("button", { name: "Edit" }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
     const edit = page.getByRole("dialog", { name: "Edit contact" });
     await edit.getByLabel("Job title").fill("Head of Operations");
     await edit.getByRole("button", { name: "Save" }).click();
