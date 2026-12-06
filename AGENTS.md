@@ -4,14 +4,14 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today: requirements, design and tests. It is the authority on what the product does.
+Read `docs/spec.md` first. It is a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/` (such as `deals.md`, `pipeline.md` or `visual-design.md`) that hold the detail: requirements, design and tests. Together they are the authority on what the product does. Then read only the area files the current change touches.
 
 Each change has its own folder, `docs/changes/<branch name>/`, holding:
 
 - `intent.md`: what the change is for and how we'll know it worked
 - `plan.md`: how to build it: files, order of work, risks and tests
 
-Read only the folder for the current change, the one named after the current git branch. The other folders are history: don't read them or follow them. When a change is done, update `docs/spec.md` so it describes the product with the change in it.
+Read only the folder for the current change, the one named after the current git branch. The other folders are history: don't read them or follow them. Keep the spec up to date in the same change: update every area file the change affects so it describes the product with the change in it, and `docs/spec.md` too if the summary or the index changes (for example a new area file).
 
 Also:
 
@@ -23,7 +23,7 @@ Also:
 
 Update `docs/STATUS.md` when you finish a piece of work, including fixes made outside the plan, such as a flaky test.
 
-Before you say a change is done, read `git diff main...HEAD` against the plan and the spec. Remove anything neither describes (such as an attribute nothing reads), and record in `docs/STATUS.md` anything built differently from the plan, with the reason.
+Before you say a change is done, read `git diff main...HEAD` against the plan and the spec (`docs/spec.md` and the area files the change touches). Remove anything neither describes (such as an attribute nothing reads), and record in `docs/STATUS.md` anything built differently from the plan, with the reason.
 
 When the person gives feedback on the look, say in one line what you understood and which token you will change, and confirm the app on screen has picked up the change: check that the dev server reloaded, or take a screenshot, before asking the person to look.
 

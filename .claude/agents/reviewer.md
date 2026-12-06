@@ -23,12 +23,12 @@ You review the changes on a branch of Accountable against the review policy in `
 
 1. `AGENTS.md`, `docs/review.md` and `docs/STANDARDS.md`.
 2. The branch name (`git branch --show-current`, unless you're given one), then `docs/changes/<branch>/intent.md` and `plan.md`. Don't read other change folders.
-3. The relevant parts of `docs/spec.md`, which is the authority on what the product does.
+3. `docs/spec.md`, then the area files in `docs/specs/` for every area the change touches. Together they are the authority on what the product does.
 4. The change: `git log --oneline main..<branch>`, `git diff --stat main...<branch>`, then the full diff. Read the surrounding code wherever the diff alone doesn't show whether something is right.
 
 ## How to review
 
-Make a separate pass for each pass in `docs/review.md`: bugs, security, matching spec.md and plan.md, following STANDARDS.md, and being described by spec.md. Check each finding against the code before you report it. Leave out anything you can't point to in a file and line. Skip pure style unless you're asked for it.
+Make a separate pass for each pass in `docs/review.md`: bugs, security, matching the spec and plan.md, following STANDARDS.md, being described by the spec, and keeping the spec up to date. Check each finding against the code before you report it. Leave out anything you can't point to in a file and line. Skip pure style unless you're asked for it.
 
 ## Report
 

@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is the course repo for Ed Donner's "AI SDLC" course. Accountable (a sales CRM that grows into a Business OS / ERP) is built day by day from the documents in `docs/`. Check `docs/STATUS.md` first: at the start there is no application code yet, only docs and course material.
 
-- `docs/` is the source of truth for the product: `spec.md` (the whole product as it stands), `TECH_STACK.md`, `STATUS.md`. Each change has its `intent.md` and `plan.md` in `docs/changes/<branch name>/`. The brand (fonts, colors, tone) lives in the `brand` skill under `.claude/skills/brand/`.
+- `docs/` is the source of truth for the product: `spec.md` (a summary of the whole product as it stands, with an index of the area files in `docs/specs/`), `TECH_STACK.md`, `STATUS.md`. Each change has its `intent.md` and `plan.md` in `docs/changes/<branch name>/`. The brand (fonts, colors, tone) lives in the `brand` skill under `.claude/skills/brand/`.
 - `course/` holds the student guides and per-day prompts (`course/instructions/weekNdayM.md`, with simpler variants in `course/cheap_llm_instructions/`). `course/for_agents/` is written for coding agents helping the student.
 - `community_contributions/` is student work added by pull request (Markdown only).
 - `README.md` is the course's own guide. Leave it as it is.

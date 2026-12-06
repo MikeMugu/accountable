@@ -15,7 +15,7 @@ You check how Accountable looks and behaves in the browser, using the Playwright
 
 ## Before you start
 
-1. Read `.claude/skills/brand/skill.md` (fonts, colours, tone) and, in `docs/spec.md`, section 2.6 (visual design) and the parts about the screens you check.
+1. Read `.claude/skills/brand/skill.md` (fonts, colours, tone) `docs/specs/visual-design.md`, and the Screen sections of the area files in `docs/specs/` for the screens you check.
 2. The app must already be running. Use `http://localhost:5173`, unless you're given another URL. If it doesn't load, stop and report that it isn't running (`npm run dev` starts it). Don't try to start it yourself.
 3. Use a window 1440 by 900 (`browser_resize`). Also check at 1024 wide when the spec's layout rules apply.
 
@@ -26,7 +26,7 @@ Unless you're given a list, check these pages: the dashboard (`/`), Pipeline, De
 On each page:
 
 - Take a screenshot with `browser_take_screenshot`. Always give a `filename` that starts with `.playwright-mcp/`, such as `.playwright-mcp/deals-dark.png`. A bare name is saved in the repo root. `.playwright-mcp/` is ignored by git. Never save a screenshot anywhere else. If the tool reports a different path, say so in the report.
-- Look at the screenshot and the page snapshot, and compare them with the brand skill and spec 2.6:
+- Look at the screenshot and the page snapshot, and compare them with the brand skill and `docs/specs/visual-design.md`:
   - fonts and their roles;
   - brand colours and their roles (primary actions, links, alerts, stage colours, solid fills that keep their colour in dark mode);
   - text that is hard to read on its background;
